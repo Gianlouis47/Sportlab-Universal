@@ -1,0 +1,222 @@
+"""Modelo Poisson del libro MODELO_POISSON_25-26.xlsx, portado sin cambiar su lógica.
+
+Entradas del libro (y únicas que usa este módulo), por equipo y por condición
+(local / visitante): partidos jugados, goles a favor y goles en contra.
+
+Fórmulas del libro:
+    x̄ local      = GF local / PJ local            (CALCULADORA!C4)
+    x̄ visitante  = GF visita / PJ visita          (CALCULADORA!E4)
+    FD local      = (GC local / PJ local)   / promedio liga GC local    (C5)
+    FD visitante  = (GC visita / PJ visita) / promedio liga GC visita   (E5)
+    λ local       = x̄ local * FD visitante                              (C6)
+    λ visitante   = x̄ visitante * FD local                              (E6)
+
+La matriz de marcadores es el producto de dos Poisson independientes. El libro
+la corta en 6 goles por equipo; `max_goals=6` reproduce esa versión exacta y
+`max_goals=MAX_GOALS_EXACT` evita el sesgo de truncamiento.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from math import exp, factorial
+from typing import Mapping
+
+WORKBOOK_MAX_GOALS = 6
+MAX_GOALS_EXACT = 20
+
+
+@dataclass(frozen=True)
+class VenueRecord:
+    games: float
+    goals_for: float
+    goals_against: float
+
+    def __post_init__(self) -> None:
+        if self.games <= 0:
+            raise ValueError("games must be positive")
+        if self.goals_for < 0 or self.goals_against < 0:
+            raise ValueError("goals cannot be negative")
+
+    @property
+    def attack(self) -> float:
+        return self.goals_for / self.games
+
+    @property
+    def conceded(self) -> float:
+        return self.goals_against / self.games
+
+
+@dataclass(frozen=True)
+class TeamSplit:
+    home: VenueRecord
+    away: VenueRecord
+
+    @classmethod
+    def season_only(cls, games: float, goals_for: float, goals_against: float) -> "TeamSplit":
+        """Equipo sin desglose local/visita: se usa el mismo registro en ambas condiciones."""
+        record = VenueRecord(games, goals_for, goals_against)
+        return cls(home=record, away=record)
+
+
+@dataclass(frozen=True)
+class LeagueAverages:
+    home_goals_for: float
+    home_goals_against: float
+    away_goals_for: float
+    away_goals_against: float
+
+
+@dataclass(frozen=True)
+class ExpectedGoals:
+    home_attack: float
+    away_attack: float
+    home_defense_factor: float
+    away_defense_factor: float
+    home: float
+    away: float
+
+
+@dataclass(frozen=True)
+class ScoreMatrix:
+    cells: tuple[tuple[float, ...], ...]  # cells[home_goals][away_goals]
+
+    @property
+    def size(self) -> int:
+        return len(self.cells)
+
+    @property
+    def total_mass(self) -> float:
+        return sum(sum(row) for row in self.cells)
+
+    def probability(self, predicate) -> float:
+        return sum(
+            p
+            for h, row in enumerate(self.cells)
+            for a, p in enumerate(row)
+            if predicate(h, a)
+        )
+
+
+@dataclass(frozen=True)
+class MatchMarkets:
+    home_win: float
+    draw: float
+    away_win: float
+    btts_yes: float
+    btts_no: float
+    over: Mapping[float, float]
+    under: Mapping[float, float]
+
+    @property
+    def double_chance_1x(self) -> float:
+        return self.home_win + self.draw
+
+    @property
+    def double_chance_12(self) -> float:
+        return self.home_win + self.away_win
+
+    @property
+    def double_chance_x2(self) -> float:
+        return self.draw + self.away_win
+
+
+def league_averages(teams: Mapping[str, TeamSplit]) -> LeagueAverages:
+    if not teams:
+        raise ValueError("teams is empty")
+    home_games = sum(t.home.games for t in teams.values())
+    away_games = sum(t.away.games for t in teams.values())
+    return LeagueAverages(
+        home_goals_for=sum(t.home.goals_for for t in teams.values()) / home_games,
+        home_goals_against=sum(t.home.goals_against for t in teams.values()) / home_games,
+        away_goals_for=sum(t.away.goals_for for t in teams.values()) / away_games,
+        away_goals_against=sum(t.away.goals_against for t in teams.values()) / away_games,
+    )
+
+
+def expected_goals(home: TeamSplit, away: TeamSplit, league: LeagueAverages) -> ExpectedGoals:
+    home_attack = home.home.attack
+    away_attack = away.away.attack
+    home_defense_factor = home.home.conceded / league.home_goals_against
+    away_defense_factor = away.away.conceded / league.away_goals_against
+    return ExpectedGoals(
+        home_attack=home_attack,
+        away_attack=away_attack,
+        home_defense_factor=home_defense_factor,
+        away_defense_factor=away_defense_factor,
+        home=home_attack * away_defense_factor,
+        away=away_attack * home_defense_factor,
+    )
+
+
+def poisson_pmf(k: int, lam: float) -> float:
+    return exp(-lam) * lam**k / factorial(k)
+
+
+def score_matrix(lambda_home: float, lambda_away: float, max_goals: int = MAX_GOALS_EXACT) -> ScoreMatrix:
+    if lambda_home <= 0 or lambda_away <= 0:
+        raise ValueError("expected goals must be positive")
+    home = [poisson_pmf(k, lambda_home) for k in range(max_goals + 1)]
+    away = [poisson_pmf(k, lambda_away) for k in range(max_goals + 1)]
+    return ScoreMatrix(tuple(tuple(h * a for a in away) for h in home))
+
+
+def markets(
+    matrix: ScoreMatrix,
+    over_lines: tuple[float, ...] = (0.5, 1.5, 2.5, 3.5, 4.5),
+) -> MatchMarkets:
+    """Mercados del libro. Over = masa de la matriz menos P(total <= línea), como en POISSON!I18:I22."""
+    mass = matrix.total_mass
+    over = {
+        line: mass - matrix.probability(lambda h, a, line=line: h + a <= line)
+        for line in over_lines
+    }
+    btts_yes = matrix.probability(lambda h, a: h >= 1 and a >= 1)
+    return MatchMarkets(
+        home_win=matrix.probability(lambda h, a: h > a),
+        draw=matrix.probability(lambda h, a: h == a),
+        away_win=matrix.probability(lambda h, a: h < a),
+        btts_yes=btts_yes,
+        btts_no=1 - btts_yes,
+        over=over,
+        under={line: 1 - p for line, p in over.items()},
+    )
+
+
+def real_odds(probability: float) -> float:
+    return 1 / probability
+
+
+def value(probability: float, platform_odds: float) -> float:
+    """Columna VALUE del libro: (prob * cuota) - 1."""
+    return probability * platform_odds - 1
+
+
+# --- Lecturas derivadas de la misma matriz (no agregan entradas nuevas) -----------------
+
+
+def margin_cover(matrix: ScoreMatrix, goals: int) -> tuple[float, float]:
+    """P(local gana por >= goals) y P(visitante evita perder por >= goals) en tiempo reglamentario.
+
+    Con goals=2 es la línea -1.5 / +1.5. Un empate que se define en prórroga o
+    shootout se gana por 1 gol, por lo que nunca cubre -1.5: el cálculo es exacto.
+    """
+    home_covers = matrix.probability(lambda h, a: h - a >= goals)
+    return home_covers, 1 - home_covers
+
+
+def total_goals_probabilities(matrix: ScoreMatrix, line: float) -> tuple[float, float, float]:
+    """(over, under, push) para una línea de total; push solo existe en líneas enteras."""
+    over = matrix.probability(lambda h, a: h + a > line)
+    under = matrix.probability(lambda h, a: h + a < line)
+    push = matrix.probability(lambda h, a: h + a == line)
+    return over, under, push
+
+
+def two_way_moneyline(home_win: float, draw: float, home_share_of_draw: float = 0.5) -> tuple[float, float]:
+    """Moneyline sin empate (hockey, béisbol): el empate reglamentario se reparte según `home_share_of_draw`.
+
+    Es el único supuesto que el libro no contiene; se declara explícito para poder auditarlo.
+    """
+    home = home_win + draw * home_share_of_draw
+    return home, 1 - home

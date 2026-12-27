@@ -15,13 +15,38 @@
 - [ ] calibration by market
 
 ## NHL
+- [x] modelo Poisson de goles con factor defensivo vs promedio de liga (`sportlab/sports/nhl/poisson.py`)
+- [x] matriz de marcador exacta: 1X2, BTTS, over/under, cobertura de hándicap
+- [x] moneyline a dos vías con reparto declarado del empate reglamentario
+- [x] totales con push en línea entera, y variante con prórroga
 - [ ] goalie confirmation and goalie-vs-opponent
-- [ ] GF/GA + xGF/xGA + shots/high-danger
-- [ ] L5/L10/L20/L30
+- [ ] xGF/xGA, tiros y ocasiones de alta peligrosidad
+- [ ] L5/L10/L20/L30 y desglose local/visita
 - [ ] PP/PK
 - [ ] rest/B2B/travel/injuries
-- [ ] ML / puck line / totals / team totals / player props
-- [ ] 10,000-run goal simulation
+- [ ] player props
+
+## NBA
+- [x] disponibilidad y reparto de minutos por bajas (`sportlab/sports/nba/availability.py`)
+- [x] auditoría del método: con roster completo reproduce el PPG real del equipo
+- [x] regresión contra resultado real (ORL@ATL 19-dic-2026: proyectado 196.6, real 190, mercado 217.5)
+- [ ] redistribución de **uso**, no solo de minutos (los tiros del ausente los toma alguien)
+- [ ] factor de ritmo (posesiones), que hoy se asume constante
+- [ ] props de jugador con proyección de minutos
+- [ ] ajuste defensivo por bajas (hoy solo se ajusta el ataque)
+
+## Infraestructura pendiente (bloquea todo lo demás)
+- [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
+      automáticamente al día siguiente y medir acierto y ROI por deporte, mercado
+      y tipo de línea. Sin esto no se puede saber si el motor gana o tuvo suerte.
+- [ ] **Ingesta diaria**: calendario, estadísticas, lesiones y líneas, programadas,
+      para que el motor trabaje con datos del día y no de un corte manual.
+- [ ] **Simulación correlacionada**: cópula sobre las marginales de cada jugador para
+      props conjuntos y parlays del mismo partido. Hoy las patas se multiplican como
+      si fueran independientes, lo que sobreestima el valor de un SGP.
+- [ ] **Calibración por mercado**: medir el sesgo propio del modelo contra el cierre
+      del mercado en partidos sin bajas, y corregirlo. Medido una vez (NBA, 19-dic):
+      margen -8.3, total +12.9. Una observación no es calibración.
 
 ## Next
-NBA/WNBA/NCAAB, NFL/NCAAF, soccer, tennis, MMA/boxing, volleyball, handball and other sports with sufficient data.
+WNBA/NCAAB, NFL/NCAAF, soccer, tennis, MMA/boxing, volleyball, handball and other sports with sufficient data.

@@ -220,3 +220,51 @@ def two_way_moneyline(home_win: float, draw: float, home_share_of_draw: float = 
     """
     home = home_win + draw * home_share_of_draw
     return home, 1 - home
+
+
+# --------------------------------------------------------------------------
+# Encogimiento de los splits local/visita hacia la temporada completa
+# --------------------------------------------------------------------------
+
+# Partidos por condición a los que el split y la temporada pesan igual.
+#
+# Separar local de visita parte la muestra en dos, y a mitad de temporada deja
+# unos 18-20 partidos por condición. Con tasas de ~3 goles, el error estándar
+# de cada tasa ronda 0.40, así que diferencias local/visita de 0.7-0.9 goles
+# están a 1.3-1.4 errores estándar: no se distinguen del azar. Usar el split
+# crudo le cree al ruido; ignorarlo tira información real. El encogimiento
+# reparte según cuántos partidos respaldan cada tasa.
+#
+# ESTE VALOR NO ESTÁ CALIBRADO. Calibrarlo exige medir cuánto del spread
+# local/visita observado sobrevive de una temporada a la siguiente, que es
+# trabajo de varios años de datos. 20 es la mitad de una temporada por
+# condición, y queda como supuesto declarado.
+SHRINKAGE_GAMES = 20.0
+
+
+def _shrink_rate(split_rate: float, season_rate: float, games: float, k: float) -> float:
+    if k < 0:
+        raise ValueError("k cannot be negative")
+    if k == 0:
+        return split_rate
+    weight = games / (games + k)
+    return weight * split_rate + (1.0 - weight) * season_rate
+
+
+def shrink_to_season(split: TeamSplit, k: float = SHRINKAGE_GAMES) -> TeamSplit:
+    """Acerca las tasas local/visita a la tasa de temporada del propio equipo.
+
+    `k` son los partidos por condición a los que el split y la temporada pesan
+    igual. `k=0` deja el split intacto; `k` muy grande equivale a no separar
+    por cancha. El reparto conserva los partidos jugados: solo mueve los goles.
+    """
+    total_games = split.home.games + split.away.games
+    season_for = (split.home.goals_for + split.away.goals_for) / total_games
+    season_against = (split.home.goals_against + split.away.goals_against) / total_games
+
+    def venue(record: VenueRecord) -> VenueRecord:
+        gf = _shrink_rate(record.attack, season_for, record.games, k)
+        ga = _shrink_rate(record.conceded, season_against, record.games, k)
+        return VenueRecord(record.games, gf * record.games, ga * record.games)
+
+    return TeamSplit(home=venue(split.home), away=venue(split.away))

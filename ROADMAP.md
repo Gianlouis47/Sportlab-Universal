@@ -51,6 +51,23 @@ igual para NHL, NBA, NFL y MLB.
 - [ ] NFL: duelo receptor contra defensor individual
 - [ ] Pesos por faceta calibrados contra resultados, hoy todos en 1.0
 
+## Contra quien jugo, y medir sin esperar resultados
+
+- [x] `sportlab/opponent.py` — fuerza de calendario: quita del promedio la
+      parte que explica el rival y no el equipo
+- [x] Expectativa pitagorica por deporte: detecta al equipo cuyo record no
+      sostiene su diferencia de marcador
+- [x] Bajas ya absorbidas: una ausencia de mas de 10 partidos YA esta en los
+      promedios; restarla otra vez la cuenta dos veces
+- [x] `sportlab/clv.py` — valor contra la linea de cierre, la unica medicion
+      que converge en decenas de picks
+- [x] Migracion aditiva `20261227_closing_line.sql` con vista de CLV
+- [ ] Movimiento de linea contra porcentaje del publico (necesita capturar
+      apertura y cierre, hoy no hay fuente)
+- [ ] Herencia de uso: a quien pasan los tiros del ausente, no solo los minutos
+- [ ] Cablear `recent_form.py`, que existe y no se usa
+- [ ] ABSORBED_AFTER_GAMES y los pesos de faceta, SIN calibrar
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

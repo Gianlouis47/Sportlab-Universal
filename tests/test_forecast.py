@@ -1,4 +1,5 @@
 """Pruebas de la capa de pronostico. No conoce cuotas: eso es deliberado."""
+import ast
 import inspect
 
 import pytest
@@ -13,11 +14,30 @@ def edm():
     return forecast_hockey("EDM", "UTA", 3.82, 2.82)
 
 
-def test_la_capa_no_sabe_de_cuotas():
-    """Si el pronostico importara precios, estaria anclado al mercado."""
-    fuente = inspect.getsource(forecast_module)
-    for palabra in ("odds", "cuota", "vig", "kelly", "edge_points", "expected_value"):
-        assert palabra not in fuente.lower(), f"el pronostico no debe conocer '{palabra}'"
+def test_la_capa_no_depende_del_modulo_de_mercados():
+    """La separacion real es la dependencia, no las palabras del docstring.
+
+    Si forecast importara sportlab.markets, el pronostico quedaria atado al
+    precio y la separacion seria solo de nombre.
+    """
+    arbol = ast.parse(inspect.getsource(forecast_module))
+    importados = set()
+    for nodo in ast.walk(arbol):
+        if isinstance(nodo, ast.Import):
+            importados.update(a.name for a in nodo.names)
+        elif isinstance(nodo, ast.ImportFrom) and nodo.module:
+            importados.add(nodo.module)
+    assert not any(m.startswith("sportlab.markets") for m in importados), (
+        f"forecast no debe importar mercados; importa {sorted(importados)}"
+    )
+
+
+def test_el_pronostico_no_calcula_valor():
+    """Ninguna funcion publica debe devolver valor, margen ni tamano de apuesta."""
+    publicas = [n for n, _ in inspect.getmembers(forecast_module, inspect.isfunction)
+                if not n.startswith("_")]
+    for nombre in publicas:
+        assert "value" not in nombre and "edge" not in nombre and "kelly" not in nombre
 
 
 def test_marcador_mas_probable(edm):

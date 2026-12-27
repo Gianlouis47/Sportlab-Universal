@@ -35,6 +35,22 @@
 - [ ] props de jugador con proyección de minutos
 - [ ] ajuste defensivo por bajas (hoy solo se ajusta el ataque)
 
+## Enfrentamiento por facetas
+
+Implementado en `sportlab/matchup.py`. Generaliza la formula del libro Poisson
+—produccion propia x factor defensivo del rival— de nivel equipo a nivel faceta,
+igual para NHL, NBA, NFL y MLB.
+
+- [x] `UnitRate` con partidos y dispersion: una unidad con poca muestra pesa poco
+- [x] `resolve_facet`: mide cada duelo en errores estandar, no en diferencia bruta
+- [x] Umbral de ruido: una ventaja bajo 2 sigmas no cuenta como ventaja
+- [x] Regla del suplente: por debajo de `MIN_GAMES` la faceta devuelve SIN_DATOS
+- [x] Puerta de riesgo: sin datos o con hueco grave devuelve SIN PRONOSTICO
+- [x] `script()`: el guion se deduce de las facetas, nunca se escribe antes
+- [ ] MLB: facetas propias (bullpen, abridor, plato, defensa por posicion)
+- [ ] NFL: duelo receptor contra defensor individual
+- [ ] Pesos por faceta calibrados contra resultados, hoy todos en 1.0
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

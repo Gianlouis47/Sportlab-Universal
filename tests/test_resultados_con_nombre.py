@@ -210,3 +210,49 @@ def test_strict_cubre_el_desajuste_que_burla_a_frozen():
     object.__setattr__(b, "cover_probability", [0.5, 0.52])
     with pytest.raises(ValueError):
         b.cover_at(99.0)
+
+
+# --- Handicap por lado: el error de los picks del 28-dic -------------------
+
+def test_el_handicap_se_da_desde_el_local_y_resuelve_los_dos_lados(matriz):
+    from sportlab.sports.nhl.poisson import HandicapCover, handicap_cover
+    assert HandicapCover._fields == ("home", "away", "push")
+    r = handicap_cover(matriz, -1.5)
+    assert r.home + r.away + r.push == pytest.approx(1.0, abs=1e-6)
+
+
+def test_recibir_goles_siempre_cubre_mas_que_darlos(matriz):
+    """El que recibe +1.5 cubre mas que el mismo equipo dando -1.5. Si se
+    invierten los lados esta desigualdad se da vuelta."""
+    from sportlab.sports.nhl.poisson import handicap_cover
+    recibe = handicap_cover(matriz, +1.5).home
+    da = handicap_cover(matriz, -1.5).home
+    assert recibe > da
+
+
+def test_el_handicap_concuerda_con_margin_cover(matriz):
+    """Dar -1.5 es ganar por 2 o mas: las dos funciones deben coincidir."""
+    from sportlab.sports.nhl.poisson import handicap_cover, margin_cover
+    assert handicap_cover(matriz, -1.5).home == pytest.approx(margin_cover(matriz, 2).home_covers)
+    assert handicap_cover(matriz, -2.5).home == pytest.approx(margin_cover(matriz, 3).home_covers)
+
+
+def test_un_handicap_de_media_no_empata(matriz):
+    from sportlab.sports.nhl.poisson import handicap_cover
+    assert handicap_cover(matriz, -1.5).push == pytest.approx(0.0)
+
+
+def test_un_handicap_entero_si_empata(matriz):
+    """Con -1.0 el local gana por 1 y empata el handicap."""
+    from sportlab.sports.nhl.poisson import handicap_cover
+    assert handicap_cover(matriz, -1.0).push > 0.05
+
+
+def test_el_caso_que_delato_el_error(matriz):
+    """+1.5 al que no es favorito no puede dar 24.5%.
+
+    Con la matriz de este fixture (local 3.2, visitante 2.8) el local esta algo
+    por delante, asi que el VISITANTE con +1.5 tiene que cubrir holgado.
+    """
+    from sportlab.sports.nhl.poisson import handicap_cover
+    assert handicap_cover(matriz, -1.5).away > 0.60

@@ -212,6 +212,35 @@ def margin_cover(matrix: ScoreMatrix, goals: int) -> MarginCover:
     return MarginCover(home_covers, 1 - home_covers)
 
 
+class HandicapCover(NamedTuple):
+    """Quien cubre un handicap, por lado y con nombre.
+
+    Existe porque `margin_cover` solo contesta "gana el local por N o mas", y
+    para saber si el FAVORITO cubre +1.5 el que llama tiene que rederivarlo e
+    invertir lados a mano. Se hizo mal el 28-dic-2026 al generar los picks:
+    salio "EDM +1.5 -> 24.5%", que es P(gana Washington por 2+), no lo que se
+    pedia. Se detecto solo porque 24.5% es absurdo para un +1.5.
+
+    Aqui el handicap se da SIEMPRE desde el local, y se devuelven los dos lados
+    ya resueltos. Invertirlos deja de ser posible.
+    """
+    home: float
+    away: float
+    push: float
+
+
+def handicap_cover(matrix: ScoreMatrix, home_line: float) -> HandicapCover:
+    """Probabilidad de que cada lado cubra, con `home_line` del LOCAL.
+
+    home_line = -1.5 significa que el local da goles; +1.5 que los recibe. El
+    empuje solo existe en lineas enteras, igual que en los totales.
+    """
+    home = matrix.probability(lambda h, a: h - a + home_line > 0)
+    away = matrix.probability(lambda h, a: h - a + home_line < 0)
+    push = matrix.probability(lambda h, a: h - a + home_line == 0)
+    return HandicapCover(home, away, push)
+
+
 class TotalProbabilities(NamedTuple):
     """Los tres resultados de una línea de total.
 

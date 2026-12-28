@@ -200,6 +200,31 @@ El modulo estaba marcado como roto y lo estaba por dos razones distintas.
       sistema corre en solo minutos, que funciona pero no es el metodo
 - [ ] Medir la curva uso-eficiencia por tramo en vez del promedio de Falk
 
+## Handicap por lado (28-dic-2026)
+
+Generando los picks del dia salio "EDM +1.5 -> 24.5%", imposible para un +1.5.
+Era P(gana Washington por 2+): lados invertidos.
+
+- [x] La causa no fue el descuido sino el hueco de la API: `margin_cover` solo
+      contesta "gana el local por N o mas", asi que para saber si el FAVORITO
+      cubre +1.5 el que llama tiene que rederivarlo e invertir lados a mano
+- [x] `handicap_cover(matrix, home_line)`: el handicap se da SIEMPRE desde el
+      local y devuelve los dos lados mas el empuje, ya resueltos
+- [x] Test que ata `handicap_cover(m,-1.5).home` con
+      `margin_cover(m,2).home_covers`: si una cambia, la otra lo delata
+- [x] Test que fija que recibir goles cubre mas que darlos — la desigualdad que
+      se da vuelta justo cuando se invierten los lados
+- [x] Verificado que la API limpia reproduce al decimal los siete handicaps de
+      NHL ya entregados
+- [x] 6 tests mas (327 en total)
+
+### Pendiente que esto deja ver
+
+- [ ] Los handicaps entregados no tienen error medido detras: nunca se ha
+      calificado un pick de handicap, asi que sus porcentajes salen de la
+      distribucion del modelo y no de resultados. Son mas fragiles que los de
+      total, y hay que empezar a calificarlos
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

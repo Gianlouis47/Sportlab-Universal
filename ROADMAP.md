@@ -68,6 +68,17 @@ igual para NHL, NBA, NFL y MLB.
 - [ ] Cablear `recent_form.py`, que existe y no se usa
 - [ ] ABSORBED_AFTER_GAMES y los pesos de faceta, SIN calibrar
 
+## Dos modos de linea
+
+- [x] `sportlab/lines.py` — linea fija de banca fisica vs alterna de banca online
+- [x] El lado lo decide la proyeccion, no el usuario
+- [x] `MeasuredError` lleva su cantidad de observaciones: sin muestra suficiente
+      no se emite veredicto, se dice que falta
+- [x] `recommend_alternative` da la linea MINIMA que deja el error adentro,
+      respetando el salto de escalera de la casa
+- [ ] Alimentar MeasuredError desde ledger.picks en vez de pasarlo a mano
+- [ ] MIN_CUSHION_RATIO SIN calibrar
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

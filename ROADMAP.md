@@ -72,8 +72,10 @@ igual para NHL, NBA, NFL y MLB.
 
 - [x] `sportlab/lines.py` — linea fija de banca fisica vs alterna de banca online
 - [x] El lado lo decide la proyeccion, no el usuario
-- [x] `MeasuredError` lleva su cantidad de observaciones: sin muestra suficiente
-      no se emite veredicto, se dice que falta
+- [x] `MeasuredError` usa la COTA SUPERIOR del error, no su promedio: la
+      inflacion cae con la raiz de las observaciones (1.95x con 3 partidos,
+      1.37x con 20, 1.12x con 200), asi que con muestra corta se exige mas
+      colchon y la exigencia baja sola. Sin umbrales ni saltos
 - [x] `recommend_alternative` da la linea MINIMA que deja el error adentro,
       respetando el salto de escalera de la casa
 - [ ] Alimentar MeasuredError desde ledger.picks en vez de pasarlo a mano

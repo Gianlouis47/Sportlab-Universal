@@ -2,7 +2,7 @@ import json,urllib.request as u,time
 def g(x):
     return json.loads(u.urlopen(u.Request(x,headers={"User-Agent":"Mozilla/5.0 (sportlab)"}),timeout=40).read())
 B="https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
-W={"no":["Zion Williamson","Michael Porter","Jalen Green"],"tor":["Poeltl","Quickley","Barrett","Walter","Murray-Boyles"],"bos":["Queta","Tatum","Derrick White","Paul George"],"cle":["Harden","Donovan Mitchell","Mobley","Jarrett Allen"],"gs":["Podziemski","Lendeborg","Gui Santos","Bassey"],"phx":["Booker","Miles Bridges","Dejounte"],"den":["Braun","Jokic","Jokić","Jamal Murray","Cameron Johnson"],"min":["Gobert","McDaniels","LaMelo","Dosunmu"]}
+W={"gs":["Curry","Draymond","Horford"],"tor":["Scottie Barnes"],"min":["Anthony Edwards","Hyland"],"phx":["Dillon Brooks"],"den":["DeRozan"]}
 for t,ns in W.items():
     r=g(f"{B}/teams/{t}/roster")
     for a in r["athletes"]:

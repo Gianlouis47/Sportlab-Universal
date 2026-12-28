@@ -81,6 +81,22 @@ igual para NHL, NBA, NFL y MLB.
 - [ ] Alimentar MeasuredError desde ledger.picks en vez de pasarlo a mano
 - [ ] MIN_CUSHION_RATIO SIN calibrar
 
+## Trayectorias y simulacion visual
+
+- [x] `sportlab/trajectory.py` — el CAMINO del partido, no solo el final:
+      posesion por posesion en NBA, gol a gol en NHL
+- [x] Verificado contra el motor analitico: los totales coinciden dentro de
+      0.6 puntos porcentuales sobre 20.000 corridas
+- [x] `build_band` devuelve la BANDA (mediana + percentiles 10-90), no una
+      trayectoria elegida. Una sola corrida que cae cerca del resultado real
+      es azar; la banda si se puede fallar y por eso vale
+- [x] Probabilidad de cubrir la linea en cada minuto
+- [x] Interfaz: marcador, reloj, jugada a jugada, grafica de margen con banda
+      y distribucion del margen final
+- [ ] NFL: trayectoria por drives
+- [ ] Alimentar la interfaz desde el motor en vivo, no desde JSON generado
+- [ ] Simulacion correlacionada para SGP y props
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

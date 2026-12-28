@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+from typing import NamedTuple
 from typing import Iterable
 import numpy as np
 
@@ -25,7 +27,18 @@ def line_probabilities(values: np.ndarray, lines: Iterable[float]) -> dict[str, 
         out[str(line)] = {"over": over, "under": under, "push": push}
     return out
 
-def win_probabilities(away: np.ndarray, home: np.ndarray, rng: np.random.Generator) -> tuple[float, float]:
+class WinProbabilities(NamedTuple):
+    """OJO CON EL ORDEN: aquí el visitante va PRIMERO.
+
+    Es la única función del motor que no pone al local primero, porque sus
+    argumentos también entran al revés. Los nombres existen para que ese
+    desorden no se propague: usar .home y .away en vez de desempacar.
+    """
+    away: float
+    home: float
+
+
+def win_probabilities(away: np.ndarray, home: np.ndarray, rng: np.random.Generator) -> WinProbabilities:
     away_w = away > home
     home_w = home > away
     ties = away == home
@@ -33,4 +46,4 @@ def win_probabilities(away: np.ndarray, home: np.ndarray, rng: np.random.Generat
     away_count = int(np.count_nonzero(away_w)) + int(np.count_nonzero(tie_draw))
     home_count = int(np.count_nonzero(home_w)) + int(np.count_nonzero(~tie_draw))
     n = len(away)
-    return away_count / n, home_count / n
+    return WinProbabilities(away_count / n, home_count / n)

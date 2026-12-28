@@ -11,6 +11,7 @@ usan Appuesta y las bancas dominicanas.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import NamedTuple
 
 
 def american_to_decimal(odds: int) -> float:
@@ -46,14 +47,20 @@ def vig(side_a: int, side_b: int) -> float:
     return implied_probability(side_a) + implied_probability(side_b) - 1.0
 
 
-def no_vig_probabilities(side_a: int, side_b: int) -> tuple[float, float]:
+class NoVigProbabilities(NamedTuple):
+    """Las dos caras sin margen, en el mismo orden en que entraron."""
+    side_a: float
+    side_b: float
+
+
+def no_vig_probabilities(side_a: int, side_b: int) -> NoVigProbabilities:
     """Probabilidades del mercado con el margen repartido proporcionalmente.
 
     Es la opinión del mercado, que es contra lo que hay que medir el modelo.
     """
     pa, pb = implied_probability(side_a), implied_probability(side_b)
     total = pa + pb
-    return pa / total, pb / total
+    return NoVigProbabilities(pa / total, pb / total)
 
 
 def breakeven(odds: int, push: float = 0.0) -> float:
@@ -115,7 +122,7 @@ class Market:
         return vig(self.odds_a, self.odds_b)
 
     @property
-    def market_probabilities(self) -> tuple[float, float]:
+    def market_probabilities(self) -> NoVigProbabilities:
         return no_vig_probabilities(self.odds_a, self.odds_b)
 
     def evaluate(self, probability_a: float) -> dict[str, dict[str, float]]:

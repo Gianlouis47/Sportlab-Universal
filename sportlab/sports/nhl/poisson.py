@@ -19,6 +19,7 @@ la corta en 6 goles por equipo; `max_goals=6` reproduce esa versión exacta y
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import NamedTuple
 from math import exp, factorial
 from typing import Mapping
 
@@ -195,31 +196,56 @@ def value(probability: float, platform_odds: float) -> float:
 # --- Lecturas derivadas de la misma matriz (no agregan entradas nuevas) -----------------
 
 
-def margin_cover(matrix: ScoreMatrix, goals: int) -> tuple[float, float]:
+class MarginCover(NamedTuple):
+    """Resultado de un hándicap. Los nombres impiden invertir los lados."""
+    home_covers: float
+    away_covers: float
+
+
+def margin_cover(matrix: ScoreMatrix, goals: int) -> MarginCover:
     """P(local gana por >= goals) y P(visitante evita perder por >= goals) en tiempo reglamentario.
 
     Con goals=2 es la línea -1.5 / +1.5. Un empate que se define en prórroga o
     shootout se gana por 1 gol, por lo que nunca cubre -1.5: el cálculo es exacto.
     """
     home_covers = matrix.probability(lambda h, a: h - a >= goals)
-    return home_covers, 1 - home_covers
+    return MarginCover(home_covers, 1 - home_covers)
 
 
-def total_goals_probabilities(matrix: ScoreMatrix, line: float) -> tuple[float, float, float]:
-    """(over, under, push) para una línea de total; push solo existe en líneas enteras."""
+class TotalProbabilities(NamedTuple):
+    """Los tres resultados de una línea de total.
+
+    Van con nombre porque desempacar esta tupla al revés da números
+    perfectamente verosímiles y el error no se nota: leer `under` donde
+    corresponde `push` produce un umbral de rentabilidad equivocado sin que
+    nada falle.
+    """
+    over: float
+    under: float
+    push: float
+
+
+def total_goals_probabilities(matrix: ScoreMatrix, line: float) -> TotalProbabilities:
+    """Más de, menos de y empuje para una línea; el empuje solo existe en líneas enteras."""
     over = matrix.probability(lambda h, a: h + a > line)
     under = matrix.probability(lambda h, a: h + a < line)
     push = matrix.probability(lambda h, a: h + a == line)
-    return over, under, push
+    return TotalProbabilities(over, under, push)
 
 
-def two_way_moneyline(home_win: float, draw: float, home_share_of_draw: float = 0.5) -> tuple[float, float]:
+class TwoWayMoneyline(NamedTuple):
+    """Moneyline sin empate. Local primero, como en todo el motor."""
+    home: float
+    away: float
+
+
+def two_way_moneyline(home_win: float, draw: float, home_share_of_draw: float = 0.5) -> TwoWayMoneyline:
     """Moneyline sin empate (hockey, béisbol): el empate reglamentario se reparte según `home_share_of_draw`.
 
     Es el único supuesto que el libro no contiene; se declara explícito para poder auditarlo.
     """
     home = home_win + draw * home_share_of_draw
-    return home, 1 - home
+    return TwoWayMoneyline(home, 1 - home)
 
 
 # --------------------------------------------------------------------------

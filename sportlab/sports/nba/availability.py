@@ -16,6 +16,7 @@ Limitación declarada: ajusta el ATAQUE. La defensa (OPP PPG) se deja en su prom
 así que un equipo que pierde defensores queda algo mejor valorado de lo que debería.
 """
 from dataclasses import dataclass
+from typing import NamedTuple
 
 TEAM_MINUTES = 240.0     # 5 jugadores x 48 minutos
 MAX_MIN = 38.0           # tope realista de minutos por jugador en un partido regular
@@ -87,8 +88,14 @@ def redistribute_minutes(available: list[PlayerLine], team_minutes: float = TEAM
     return minutes
 
 
+class TeamProjection(NamedTuple):
+    """Jugadores proyectados y el total del equipo, con nombre."""
+    players: list["ProjectedPlayer"]
+    total: float
+
+
 def project_team(roster: list[PlayerLine], out_names: set[str],
-                 usage_exponent: float = USAGE_EXPONENT) -> tuple[list[ProjectedPlayer], float]:
+                 usage_exponent: float = USAGE_EXPONENT) -> "TeamProjection":
     """Devuelve la proyección por jugador y el total de puntos del equipo."""
     available = [p for p in roster if p.name not in out_names and p.minutes > 0]
     new_minutes = redistribute_minutes(available)
@@ -104,7 +111,7 @@ def project_team(roster: list[PlayerLine], out_names: set[str],
             rebounds=p.reb_per_min * p.minutes * eff,
             assists=p.ast_per_min * p.minutes * eff,
         ))
-    return projected, sum(x.points for x in projected)
+    return TeamProjection(projected, sum(x.points for x in projected))
 
 
 def calibration_error(roster: list[PlayerLine], actual_team_ppg: float) -> float:

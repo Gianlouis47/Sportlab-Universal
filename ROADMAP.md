@@ -115,6 +115,25 @@ sobreconfianza en los tres tramos. Corregido con valores de investigacion.
       que rompen el Poisson simple en el final del partido
 - [ ] NBA: separar ritmo de eficiencia en vez de multiplicar promedios
 
+## Mantenimiento: resultados con nombre (28-dic-2026)
+
+Un desempacado al reves de una tupla de tres floats produjo un umbral de
+rentabilidad del 23% en vez del 55%, sin excepcion y con numeros verosimiles.
+Se detecto solo porque una probabilidad dio 0.0%, que es imposible.
+
+- [x] Las 11 funciones publicas que devolvian tuplas desnudas ahora devuelven
+      NamedTuple: el cambio es compatible, el codigo viejo sigue funcionando
+- [x] `total_goals_probabilities` -> TotalProbabilities(over, under, push)
+- [x] `margin_cover` -> MarginCover(home_covers, away_covers)
+- [x] `two_way_moneyline` -> TwoWayMoneyline(home, away)
+- [x] `no_vig_probabilities` -> NoVigProbabilities(side_a, side_b)
+- [x] `win_probabilities` -> WinProbabilities(away, home), la UNICA del motor
+      con el visitante primero, ahora documentado en el propio tipo
+- [x] `recent_blend`, `project_team`, `project_expected_runs` tambien
+- [x] 16 tests que fijan nombres y orden: reordenar campos rompe la prueba en
+      vez de romper el resultado en silencio
+- [x] Identidad over+under+push=1 como guarda independiente del nombre
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

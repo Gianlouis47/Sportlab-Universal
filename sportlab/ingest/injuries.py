@@ -45,11 +45,15 @@ SPORT_PATHS = {
 PLAY_PROBABILITY = {
     "out": 0.0,
     "injured reserve": 0.0,
+    "ir": 0.0,
+    "ir-nr": 0.0,
     "suspension": 0.0,
     "doubtful": 0.25,
     "questionable": 0.50,
+    "gtd": 0.50,            # "game-time decision": igual que dudoso de jugar
     "day-to-day": 0.65,
     "probable": 0.85,
+    "available": 1.0,
     "active": 1.0,
 }
 
@@ -103,6 +107,88 @@ def _parse_date(raw) -> date | None:
         except ValueError:
             continue
     return None
+
+
+_MESES = {m: i for i, m in enumerate(
+    ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], start=1)}
+
+
+def _fecha_corta(texto: str, hoy: date | None = None) -> date | None:
+    """Convierte "Dec 29" o "Jan 15" en fecha, eligiendo el año que toca.
+
+    La pagina no trae el año. Una fecha que cae mas de seis meses ATRAS del
+    dia de hoy pertenece al año siguiente: en diciembre, "Jan 15" es enero del
+    año que viene, no el que ya paso.
+    """
+    partes = texto.strip().split()
+    if len(partes) != 2 or partes[0] not in _MESES:
+        return None
+    try:
+        dia = int(partes[1])
+    except ValueError:
+        return None
+    hoy = hoy or datetime.now(timezone.utc).date()
+    try:
+        candidata = date(hoy.year, _MESES[partes[0]], dia)
+    except ValueError:
+        return None
+    if (hoy - candidata).days > 182:
+        try:
+            return date(hoy.year + 1, _MESES[partes[0]], dia)
+        except ValueError:
+            return None
+    return candidata
+
+
+def parse_league_page(text: str, today: date | None = None) -> list[InjuryReport]:
+    """Lee la pagina de lesiones de toda una liga, tal como la devuelve el navegador.
+
+    Por que existe, teniendo ya `parse_payload`
+    -------------------------------------------
+    El entorno donde corre el motor NO alcanza la API de ESPN: el proxy la
+    rechaza, y se intento muchas veces. El navegador del usuario SI la alcanza.
+    Esta funcion lee el texto que devuelve esa pagina, que es el unico camino
+    que de verdad funciona, en vez del JSON que no llega nunca.
+
+    Una sola lectura trae los 32 equipos. El formato es tabulado:
+
+        Edmonton Oilers
+        NAME\tPOS\tEST. RETURN DATE\tSTATUS\tCOMMENT
+        Zach Hyman\tLW\tJan 2\tInjured Reserve\t
+        Trent Frederic\tC\tJan 2\tInjured Reserve\tDec 17: ...
+
+    El nombre del equipo es la linea suelta que precede a su cabecera. Las
+    lineas con tabulaciones son jugadores; todo lo demas se ignora, asi que los
+    anuncios y el pie de pagina no estorban.
+    """
+    reports: list[InjuryReport] = []
+    equipo = ""
+    anterior = ""
+    for linea in text.splitlines():
+        cruda = linea.rstrip()
+        if not cruda.strip():
+            anterior = ""
+            continue
+        campos = [c.strip() for c in cruda.split("\t")]
+        if len(campos) < 4:
+            anterior = cruda.strip()
+            continue
+        if campos[0].upper() == "NAME":
+            equipo = anterior          # el equipo es la linea de arriba
+            continue
+        if not equipo:
+            continue
+        nombre, posicion, regreso, estado = campos[0], campos[1], campos[2], campos[3]
+        comentario = campos[4] if len(campos) > 4 else ""
+        if not nombre:
+            continue
+        reports.append(InjuryReport(
+            player=nombre, team=equipo, position=posicion,
+            status=estado, return_date=_fecha_corta(regreso, today),
+            comment=comentario,
+        ))
+    return reports
 
 
 def parse_payload(payload: dict) -> list[InjuryReport]:

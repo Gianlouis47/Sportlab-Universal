@@ -157,6 +157,49 @@ clase de defecto: el que no lanza excepcion y devuelve un numero verosimil.
 Lo cosmetico de ruff (120 lineas largas, 63 mensajes de excepcion) se deja: no
 es deuda tecnica, es ruido, y tocarlo no aporta valor.
 
+## Bajas NBA: reparto de uso (28-dic-2026)
+
+El modulo estaba marcado como roto y lo estaba por dos razones distintas.
+
+- [x] El exponente 0.90 REDUCIA la produccion por minuto al subir los minutos,
+      cuando en una baja el efecto va al reves. Es el defecto que subio a
+      Houston al 88% contra OKC con cinco titulares fuera; OKC gano por 17 con
+      suplentes. Eliminado
+- [x] Ese mismo exponente castigaba puntos, rebotes y asistencias por igual.
+      El uso apenas toca los rebotes y no cuenta las asistencias: ahora esas dos
+      escalan solo con minutos
+- [x] Reparto de uso con la identidad contable: lo conservado es uso x minutos
+      (USAGE_MINUTES), no la suma de usos del plantel, que no significa nada
+- [x] Penalizacion de eficiencia con la pendiente de Falk (2005): -0.6 de
+      rating ofensivo por punto de uso, sobre todas las posesiones
+- [x] Linea base del uso medida sobre la rotacion ya cuadrada a 240 minutos:
+      cuadrar promedios de un plantel de catorce no es asumir carga nueva, y
+      castigarlo rompia la calibracion sin bajas
+- [x] Dos modos declarados en el resultado (`usage_modeled`): completo con
+      usage_pct, solo minutos sin el. Nunca se presenta como ajuste completo lo
+      que solo repartio minutos
+- [x] 10 tests mas (304 en total)
+
+### Lo que NO se hizo, y por que
+
+- No se estima el uso desde PTS/MIN. Fue mi primer arreglo y era peor que el
+  bug: uso ~ PTS/MIN implica la misma eficiencia por posesion para todos, asi
+  que repartir posesiones deja de mover el total. Medido: ATL perdia 100
+  minutos y 52 puntos de produccion y la proyeccion bajaba 0.6%. Todo el efecto
+  de QUIEN juega vive en esa diferencia. Ahora se exige el dato o se declara
+  que falta
+- La pendiente 0.6 es un promedio. La misma literatura dice que el castigo es
+  mayor con uso bajo, que es el caso del suplente que absorbe la baja, asi que
+  subestima en el caso que mas importa. Anotado, no corregido: falta la curva
+  por tramo
+- Sin termino de fatiga por minutos: existe, pero no hay medicion propia
+
+### Pendiente que esto abre
+
+- [ ] Conseguir USG% real por jugador para correr el modo completo. Sin eso el
+      sistema corre en solo minutos, que funciona pero no es el metodo
+- [ ] Medir la curva uso-eficiencia por tramo en vez del promedio de Falk
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

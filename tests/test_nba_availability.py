@@ -6,7 +6,8 @@ se conoce: Atlanta 99 - Orlando 91, total 190. El mercado cerró en 217.5.
 import pytest
 
 from sportlab.sports.nba.availability import (
-    MAX_MIN, TEAM_MINUTES, PlayerLine, calibration_error, project_team, redistribute_minutes,
+    BASE_ORTG, MAX_MIN, TEAM_MINUTES, USAGE_MINUTES, PlayerLine, calibration_error,
+    efficiency_after_usage, estimate_usage, project_team, redistribute_minutes,
 )
 
 P = PlayerLine
@@ -49,21 +50,111 @@ def test_full_roster_reproduces_team_scoring():
 
 
 def test_absences_lower_the_projection():
-    _, full = project_team(ORL, set())
-    _, adjusted = project_team(ORL, ORL_OUT)
+    full = project_team(ORL, set()).total
+    adjusted = project_team(ORL, ORL_OUT).total
     assert adjusted < full
 
 
 def test_regression_orl_atl_total_beat_the_market():
-    """19-dic-2026: real 190 puntos, mercado 217.5. El ajuste debe acercarse mas que el mercado."""
-    _, orl_full = project_team(ORL, set())
-    _, orl_adj = project_team(ORL, ORL_OUT)
-    _, atl_full = project_team(ATL, set())
-    _, atl_adj = project_team(ATL, ATL_OUT)
+    """19-dic-2026: real 190 puntos, mercado 217.5.
+
+    Corre en modo SOLO MINUTOS, porque de estos rosters no se tiene usage_pct.
+    Se deja asi a proposito: es el caso real: la mayoria de las veces solo hay
+    PTS y MIN. El test comprueba que incluso el minimo honesto se acerca mas que
+    el mercado — el modelo da ~203 frente a 190 real, error 13 contra 27.5.
+
+    Un partido NO decide si el modelo es bueno. Esto fija que una reescritura no
+    empeore un caso medido, no que el metodo este calibrado.
+    """
+    orl_full = project_team(ORL, set()).total
+    orl_adj = project_team(ORL, ORL_OUT).total
+    atl_full = project_team(ATL, set()).total
+    atl_adj = project_team(ATL, ATL_OUT).total
     projected = 109.1 * (orl_adj / orl_full) + 114.4 * (atl_adj / atl_full)
+
+    assert project_team(ATL, ATL_OUT).usage_modeled is False, (
+        "si algun dia estos rosters traen usage_pct, hay que remedir el caso"
+    )
 
     real, market = 190.0, 217.5
     assert abs(projected - real) < abs(market - real), (
         f"proyectado {projected:.1f}, real {real}, mercado {market}"
     )
     assert projected < market, "el ajuste por bajas debe apuntar por debajo del mercado"
+
+
+# --- Los dos modos, y la leccion del proxy de uso --------------------------
+
+CON_USO = [
+    P("Estrella", 26, 33.0, 24.0, 8.0, 6.0, usage_pct=30.0),
+    P("Pivot eficiente", 26, 30.0, 14.0, 8.0, 2.0, usage_pct=16.0),
+    P("Rol", 26, 25.0, 9.0, 3.0, 2.0, usage_pct=15.0),
+    P("Banca A", 26, 20.0, 7.0, 3.0, 2.0, usage_pct=17.0),
+    P("Banca B", 26, 15.0, 4.0, 2.0, 1.0, usage_pct=14.0),
+]
+
+
+def test_sin_usage_pct_el_resultado_declara_que_no_modelo_el_uso():
+    """No se presenta como ajuste completo lo que solo repartio minutos."""
+    assert project_team(ORL, ORL_OUT).usage_modeled is False
+
+
+def test_con_usage_pct_si_modela_el_uso():
+    assert project_team(CON_USO, {"Estrella"}).usage_modeled is True
+
+
+def test_el_uso_no_se_estima_desde_los_puntos_por_minuto():
+    """El error del primer arreglo: uso ~ PTS/MIN implica misma eficiencia por
+    posesion para todos, y entonces repartir posesiones no cambia el total."""
+    with pytest.raises(ValueError, match="no se estima"):
+        estimate_usage(ORL)
+
+
+def test_el_uso_se_conserva_como_uso_por_minutos():
+    """Lo conservado es uso x minutos, no la suma de usos del plantel."""
+    p = project_team(CON_USO, {"Estrella"})
+    carga = sum(x.usage_after * x.minutes_after for x in p.players)
+    assert carga == pytest.approx(USAGE_MINUTES, rel=1e-9)
+
+
+def test_quien_mas_usa_absorbe_mas_uso():
+    """El balon va a quien ya lo maneja, no al que mas minutos juega."""
+    por_nombre = {x.name: x for x in project_team(CON_USO, {"Estrella"}).players}
+    assert por_nombre["Banca A"].usage_gained > por_nombre["Rol"].usage_gained
+    assert por_nombre["Banca A"].usage_before > por_nombre["Rol"].usage_before
+
+
+def test_subir_el_uso_baja_la_eficiencia():
+    for x in project_team(CON_USO, {"Estrella"}).players:
+        assert x.usage_gained > 0
+        assert 0.0 < x.efficiency_factor < 1.0
+
+
+def test_sin_bajas_no_hay_uso_ganado_ni_castigo():
+    """La linea base se mide sobre la rotacion ya cuadrada: cuadrar no es carga."""
+    for x in project_team(CON_USO, set()).players:
+        assert x.usage_gained == pytest.approx(0.0, abs=1e-9)
+        assert x.efficiency_factor == pytest.approx(1.0)
+
+
+def test_los_rebotes_no_se_castigan_por_uso():
+    """El uso apenas toca los rebotes y no cuenta las asistencias."""
+    por_nombre = {x.name: x for x in project_team(CON_USO, {"Estrella"}).players}
+    base = {p.name: p for p in CON_USO}
+    x = por_nombre["Pivot eficiente"]
+    esperado = base["Pivot eficiente"].reb_per_min * x.minutes_after
+    assert x.rebounds == pytest.approx(esperado)
+    assert x.assists == pytest.approx(base["Pivot eficiente"].ast_per_min * x.minutes_after)
+
+
+def test_la_caida_de_eficiencia_sigue_la_pendiente_de_falk():
+    """-0.6 de rating ofensivo por punto de uso, sobre BASE_ORTG."""
+    assert efficiency_after_usage(10.0) == pytest.approx(1 - 0.6 * 10 / BASE_ORTG)
+    assert efficiency_after_usage(0.0) == 1.0
+    assert efficiency_after_usage(-5.0) == 1.0
+    assert efficiency_after_usage(1e6) == 0.0
+
+
+def test_las_bajas_bajan_la_proyeccion_en_los_dos_modos():
+    assert project_team(CON_USO, {"Estrella"}).total < project_team(CON_USO, set()).total
+    assert project_team(ORL, ORL_OUT).total < project_team(ORL, set()).total

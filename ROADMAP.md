@@ -225,6 +225,35 @@ Era P(gana Washington por 2+): lados invertidos.
       distribucion del modelo y no de resultados. Son mas fragiles que los de
       total, y hay que empezar a calificarlos
 
+## La calibracion fabricaba valor en los longshots (28-dic-2026)
+
+Leyendo la escalera real de appuesta.do para EDM@WSH aparecio "mas de 8.5" a
++450 con una ventaja calibrada de +16 puntos. Una ventaja asi sobre una linea
+de nueve goles no existe: era mi propia correccion.
+
+- [x] `shrink` es simetrico en logit: acerca al 50% POR LOS DOS LADOS. Corrige
+      la sobreconfianza por encima del 50%, pero por debajo SUBE la
+      probabilidad — un 5% crudo sale 14.6% calibrado
+- [x] La causa: el factor se midio sobre picks ELEGIDOS, todos por encima del
+      50%. Ser sobreconfiado en los favoritos no implica ser subconfiado en los
+      longshots; eso nunca se midio
+- [x] `for_betting()`: minimo entre la cruda y la encogida. La correccion solo
+      puede empeorar una apuesta, nunca mejorarla
+- [x] 4 tests, uno con el caso exacto que lo delato (331 en total)
+
+### Lo que la casa revelo, y que hay que arreglar
+
+- [ ] La escalera alterna de NHL es TIEMPO REGLAMENTARIO, pero los GF/GA de
+      hockey-reference incluyen goles de shootout. Mi lambda sale alta contra
+      un mercado de reglamentario, e infla TODOS los "mas" de esa escalera. Hay
+      un mercado "incl. prorroga" aparte: es el unico comparable directo. Hay
+      que separar los dos en el motor
+- [ ] El rango alterno de NBA es estrecho: NOP@TOR va de 215 a 230 sobre una
+      linea de 222.5, y el handicap llega como maximo a +5. Las alternativas
+      que el modulo `lines` recomienda (mas 208.5, menos 247) NO EXISTEN en la
+      plataforma. `recommend_alternative` tiene que conocer el rango real que
+      ofrece la casa en vez de proponer lineas imposibles
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

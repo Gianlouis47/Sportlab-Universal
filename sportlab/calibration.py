@@ -97,6 +97,31 @@ def shrink(probability: float, a: float = DEFAULT_SHRINK) -> float:
     return sigmoid(a * logit(probability))
 
 
+def for_betting(probability: float, a: float = DEFAULT_SHRINK) -> float:
+    """La probabilidad que se puede usar para decidir una apuesta.
+
+    `shrink` es simetrico: acerca al 50% por los dos lados. Eso corrige la
+    sobreconfianza medida cuando la probabilidad esta por ENCIMA del 50%, pero
+    por debajo la SUBE — un 5% crudo sale 14.6% calibrado — y eso fabrica valor
+    donde no lo hay.
+
+    El defecto se vio el 28-dic-2026 leyendo la escalera de EDM@WSH en la casa:
+    "mas de 8.5" a +450 necesita 18.2% y el modelo calibrado decia 34.5%, una
+    ventaja de +16 puntos sobre una linea de nueve goles. No era ventaja: era
+    mi propia correccion inflando la cola.
+
+    La causa es que el factor se midio sobre picks ELEGIDOS, todos por encima
+    del 50%. Que yo sea sobreconfiado en mis favoritos no implica que sea
+    subconfiado en los longshots: eso nunca se midio, y aplicarlo ahi es
+    extrapolar en la direccion que mas conviene, que es justo la que hay que
+    desconfiar.
+
+    Asi que para decidir se toma el minimo entre la cruda y la encogida. La
+    correccion solo puede empeorar una apuesta, nunca mejorarla.
+    """
+    return min(probability, shrink(probability, a))
+
+
 def blend_with_market(model_probability: float, market_probability: float,
                       weight: float = DEFAULT_MARKET_WEIGHT) -> float:
     """Mezcla el modelo con la probabilidad del mercado ya sin margen.

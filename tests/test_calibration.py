@@ -158,3 +158,34 @@ def test_el_resumen_trae_las_metricas():
 
 def test_el_valor_por_defecto_encoge():
     assert 0.0 < DEFAULT_SHRINK < 1.0
+
+
+# --- La calibracion no puede fabricar valor --------------------------------
+
+def test_la_calibracion_nunca_mejora_una_apuesta():
+    """shrink sube todo lo que esta bajo 50%; for_betting no puede."""
+    from sportlab.calibration import for_betting, shrink
+    for p in (0.01, 0.05, 0.10, 0.20, 0.30, 0.40, 0.49):
+        assert shrink(p) > p, "shrink sube la cola baja: por eso existe for_betting"
+        assert for_betting(p) <= p
+
+
+def test_sobre_el_cincuenta_sigue_corrigiendo_la_sobreconfianza():
+    from sportlab.calibration import for_betting, shrink
+    for p in (0.55, 0.60, 0.70, 0.80, 0.90, 0.99):
+        assert for_betting(p) == pytest.approx(shrink(p))
+        assert for_betting(p) < p
+
+
+def test_nunca_sube_en_ningun_punto():
+    from sportlab.calibration import for_betting
+    for i in range(1, 100):
+        p = i / 100
+        assert for_betting(p) <= p + 1e-12
+
+
+def test_el_caso_que_lo_delato():
+    """EDM@WSH mas de 8.5 a +450 necesita 18.2%. Crudo ~20%, encogido 34.5%."""
+    from sportlab.calibration import for_betting, shrink
+    assert shrink(0.20) > 0.30
+    assert for_betting(0.20) == pytest.approx(0.20)

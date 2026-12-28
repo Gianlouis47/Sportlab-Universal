@@ -1,0 +1,53 @@
+from datetime import date
+from sportlab.daily import build, forms, grade, key, miss_probability
+from sportlab.ingest.injuries import InjuryReport
+
+
+def g(i, d, h, a, hs=3, as_=2, done=True, **k):
+    return {"id": i, "sport": "nhl", "type": 2, "date": d, "time": "20:00", "state": "post" if done else "pre",
+            "done": done, "home": h, "away": a, "home_name": h, "away_name": a, "hs": hs, "as": as_,
+            "mkt_handicap": None, "mkt_total": None} | k
+
+
+PASADO = [g(f"p{i}", f"2026-12-{i:02d}", "A", "B") for i in range(1, 13)]
+HOY = g("x", "2026-12-28", "A", "B", 0, 0, False)
+
+
+def test_la_forma_no_mira_el_futuro():
+    f, _ = forms(PASADO + [g("z", "2026-12-28", "A", "B", 99, 0)], "2026-12-28")
+    assert f["A"].games == 12 and f["A"].scored == 36
+
+
+def test_sin_bajas_leidas_no_se_proyecta():
+    r = build("nhl", PASADO + [HOY], None, None, date(2026, 12, 28), {})[0]
+    assert "proy" not in r and "no se pudieron leer las bajas" in r["avisos"][0]
+
+
+def test_partido_empezado_conserva_el_pronostico_y_no_inventa_uno():
+    vivo = HOY | {"state": "in", "hs": 5}
+    assert "proy" not in build("nhl", PASADO + [vivo], [], None, date(2026, 12, 28), {})[0]
+    viejo = {"x": {"proy": {"total": 6.1}}}
+    assert build("nhl", PASADO + [vivo], [], None, date(2026, 12, 28), viejo)[0]["proy"] == {"total": 6.1}
+
+
+def test_mañana_sabe_quien_juega_hoy():
+    m = g("y", "2026-12-29", "C", "A", done=False)
+    f, _ = forms(PASADO + [HOY, m], "2026-12-29")
+    assert f["A"].back_to_back
+
+
+def test_baja_sin_valor_queda_a_la_vista():
+    r = build("nhl", PASADO + [HOY], [InjuryReport("Uno", "A", "C", "Out")], None, date(2026, 12, 28), {})[0]
+    assert r["bajas"]["A"][0]["descontada"] is False and "hay bajas sin descontar" in r["avisos"]
+
+
+def test_regreso_previsto_y_nombres():
+    r = InjuryReport("X", "A", "C", "Out", return_date=date(2026, 12, 28))
+    assert miss_probability(r, "2026-12-28") == 0.5 and miss_probability(r, "2026-12-27") == 1.0
+    assert key("Jimmy Butler III") == key("Jimmy Butler") and key("Dončić") == "doncic"
+
+
+def test_calificar():
+    r = {"hs": 2, "as": 4, "proy": {"gana_local": 0.4, "total": 5.5}}
+    grade(r)
+    assert r["nota"] == {"prob": 0.6, "acerto": True, "error_total": 0.5}

@@ -1,0 +1,283 @@
+"""Analisis diario automatico: partidos de hoy y de mañana, sin intervencion.
+
+    python -m sportlab.daily --out panel.json
+
+Baja calendario, resultados, bajas y valor de jugadores; proyecta con
+`sportlab.projection`; congela cada pronostico cuando empieza el partido y lo
+califica cuando termina. Se ejecuta en GitHub Actions, que si alcanza las fuentes.
+
+Si una fuente falla se anota en `fuentes` y se ve en el panel: una baja sin
+valor conocido aparece como "sin descontar", nunca se omite en silencio.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import unicodedata
+import urllib.request
+from collections import defaultdict
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+from sportlab.ingest.injuries import SPORT_PATHS, InjuryReport, by_team, fetch
+from sportlab.projection import (CALIBRATION, AbsenceImpact, Projection, TeamForm, nba_absence,
+                                 nhl_goalie_absence, nhl_skater_absence, project)
+from sportlab.sports.nhl.poisson import regulation_rates
+
+LOCAL = timezone(timedelta(hours=-4))       # hora dominicana, sin horario de verano
+MIN_GAMES = {"nba": 10, "nhl": 10, "nfl": 5}  # los mismos minimos de la calibracion
+SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/{path}/scoreboard?limit=1000&dates={a}-{b}"
+NHL_STATS = ("https://api.nhle.com/stats/rest/en/{kind}/summary?limit=-1"
+             "&cayenneExp=seasonId={s}%20and%20gameTypeId=2")
+BREF = "https://www.basketball-reference.com/leagues/NBA_{y}_advanced.html"
+BREF_TEAM = {"GS": "GSW", "NO": "NOP", "NY": "NYK", "SA": "SAS", "PHX": "PHO", "BKN": "BRK",
+             "CHA": "CHO", "WSH": "WAS", "UTAH": "UTA"}
+
+
+def get(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (sportlab)"})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        return r.read().decode("utf-8")
+
+
+def key(name: str) -> str:
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z]", "", re.sub(r"\b(jr|sr|ii|iii|iv)\b\.?", "", plain))
+
+
+def parse_events(payload: dict, sport: str) -> list[dict]:
+    games = []
+    for e in payload.get("events") or []:
+        c = e["competitions"][0]
+        side = {t["homeAway"]: t for t in c["competitors"]}
+        if set(side) != {"home", "away"}:
+            continue
+        odds = next((o for o in c.get("odds") or [] if o), {})
+        start = datetime.fromisoformat(e["date"].replace("Z", "+00:00")).astimezone(LOCAL)
+        games.append({
+            "id": f"{sport}-{e['id']}", "sport": sport, "type": (e.get("season") or {}).get("type"),
+            "date": start.date().isoformat(), "time": start.strftime("%H:%M"),
+            "state": e["status"]["type"]["state"], "done": bool(e["status"]["type"].get("completed")),
+            "home": side["home"]["team"]["abbreviation"], "away": side["away"]["team"]["abbreviation"],
+            "home_name": side["home"]["team"].get("displayName", ""),
+            "away_name": side["away"]["team"].get("displayName", ""),
+            "hs": int(float(side["home"].get("score") or 0)), "as": int(float(side["away"].get("score") or 0)),
+            "mkt_handicap": odds.get("spread") if sport != "nhl" else None,
+            "mkt_total": odds.get("overUnder")})
+    return games
+
+
+def season_games(sport: str, today: date) -> list[dict]:
+    start = date(today.year if today.month >= 9 else today.year - 1, 9, 1)
+    out, a = {}, start
+    while a <= today + timedelta(days=1):
+        b = min(a + timedelta(days=20), today + timedelta(days=2))
+        url = SCOREBOARD.format(path=SPORT_PATHS[sport], a=a.strftime("%Y%m%d"), b=b.strftime("%Y%m%d"))
+        for g in parse_events(json.loads(get(url)), sport):
+            out[g["id"]] = g
+        a = b + timedelta(days=1)
+    return sorted(out.values(), key=lambda g: (g["date"], g["time"]))
+
+
+def forms(games: list[dict], day: str) -> tuple[dict[str, TeamForm], float]:
+    """Forma de cada equipo con lo jugado ANTES de `day`."""
+    acc = defaultdict(lambda: [0, 0, 0, ""])
+    for g in games:
+        if g["type"] != 2 or not g["done"] or g["date"] >= day:
+            continue
+        for t, f, c in ((g["home"], g["hs"], g["as"]), (g["away"], g["as"], g["hs"])):
+            r = acc[t]
+            r[0] += 1; r[1] += f; r[2] += c; r[3] = g["date"]
+    n = sum(r[0] for r in acc.values())
+    ayer = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
+    # Para mañana cuenta tambien quien juega hoy aunque no haya terminado.
+    played = {t for g in games if g["date"] == ayer for t in (g["home"], g["away"])}
+    return ({t: TeamForm(t, r[0], r[1], r[2], t in played) for t, r in acc.items()},
+            sum(r[1] for r in acc.values()) / n if n else 0.0)
+
+
+def miss_probability(r: InjuryReport, day: str) -> float:
+    if r.play_probability > 0:
+        return 1 - r.play_probability
+    # Fuera, pero con regreso previsto para ese dia o antes: mitad y mitad.
+    return 0.5 if r.return_date and r.return_date.isoformat() <= day else 1.0
+
+
+def nba_values(season: int) -> dict[tuple[str, str], tuple]:
+    html = get(BREF.format(y=season)).replace("<!--", "").replace("-->", "")
+    out = {}
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", html, re.S):
+        cell = {k: re.sub(r"<[^>]+>", "", v).strip()
+                for k, v in re.findall(r'data-stat="(\w+)"[^>]*>(.*?)</t[dh]>', row, re.S)}
+        try:
+            out.setdefault((key(cell["name_display"]), cell["team_name_abbr"]), (
+                int(cell["games"]), float(cell["mp"]), float(cell["obpm"]), float(cell["dbpm"])))
+        except (KeyError, ValueError):
+            continue
+    return out
+
+
+def nhl_values(season: int) -> tuple[dict, dict]:
+    s = f"{season - 1}{season}"
+    sk = {key(p["skaterFullName"]): (p["gamesPlayed"], p["goals"], p["assists"])
+          for p in json.loads(get(NHL_STATS.format(kind="skater", s=s)))["data"]}
+    go = defaultdict(list)
+    for p in json.loads(get(NHL_STATS.format(kind="goalie", s=s)))["data"]:
+        go[(p.get("teamAbbrevs") or "").split(",")[-1]].append(
+            (key(p["goalieFullName"]), p["shotsAgainst"] or 0, p["goalsAgainst"] or 0))
+    return sk, go
+
+
+NHL_TEAM = {"LA": "LAK", "NJ": "NJD", "SJ": "SJS", "TB": "TBL", "UTAH": "UTA"}
+
+
+def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day: str):
+    """Efecto de las bajas y la lista visible, con lo que no se pudo descontar."""
+    total, shown = [], []
+    for r in reports:
+        p, imp, known = miss_probability(r, day), None, False
+        if sport == "nba" and values:
+            v = values.get((key(r.player), BREF_TEAM.get(form.name, form.name)))
+            known = True
+            if v:
+                imp = nba_absence(r.player, *v, form.games, p)
+        elif sport == "nhl" and values:
+            sk, go = values
+            team = go.get(NHL_TEAM.get(form.name, form.name), [])
+            known = True
+            if r.position == "G":
+                if any(x[0] == key(r.player) for x in team) and len(team) > 1:
+                    full = nhl_goalie_absence(key(r.player), team)
+                    imp = AbsenceImpact(r.player, 0.0, full.allowed * p)
+            elif key(r.player) in sk:
+                g, go_, a = sk[key(r.player)]
+                if g:
+                    imp = nhl_skater_absence(r.player, min(g, form.games), go_, a, form.games, p)
+        if imp:
+            total.append(imp)
+        shown.append({"jugador": r.player, "pos": r.position, "estado": r.status, "falta": round(p, 2),
+                      "ataque": round(imp.scored, 2) if imp else 0, "defensa": round(imp.allowed, 2) if imp else 0,
+                      "descontada": known})
+    return total, shown
+
+
+def export(p: Projection) -> dict:
+    c = CALIBRATION[p.sport]
+    out = {"local": round(p.home_score, 2), "visita": round(p.away_score, 2), "total": round(p.total, 2),
+           "gana_local": round(p.covers(p.home, 0), 4), "sd_margen": c.margin_sd, "sd_total": c.total_sd}
+    if p.sport == "nhl":
+        r = regulation_rates(p.home_score, p.away_score)
+        out["reg"] = [round(r.home, 4), round(r.away, 4)]
+    return out
+
+
+def grade(row: dict) -> None:
+    """Califica un pronostico congelado contra el marcador final."""
+    m, t, p = row["hs"] - row["as"], row["hs"] + row["as"], row["proy"]
+    fav = p["gana_local"] >= 0.5
+    row["nota"] = {"prob": max(p["gana_local"], 1 - p["gana_local"]), "acerto": (m > 0) == fav if m else None,
+                   "error_total": round(t - p["total"], 1)}
+
+
+def build(sport: str, games: list[dict], reports, values, today: date, old: dict) -> list[dict]:
+    rows, days = [], [today.isoformat(), (today + timedelta(days=1)).isoformat()]
+    teams = by_team(reports) if reports is not None else {}
+    for day in days:
+        form, league = forms(games, day)
+        for g in (x for x in games if x["date"] == day and x["type"] in (2, 3)):
+            row = {k: g[k] for k in ("id", "sport", "date", "time", "state", "done", "home", "away",
+                                     "home_name", "away_name", "hs", "as", "mkt_handicap", "mkt_total")}
+            prev = old.get(g["id"])
+            if g["state"] != "pre":
+                # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
+                for k in ("proy", "bajas", "b2b", "mkt_handicap", "mkt_total", "recomendable", "avisos"):
+                    if prev and k in prev:
+                        row[k] = prev[k]
+                rows.append(row)
+                continue
+            h, a = form.get(g["home"]), form.get(g["away"])
+            if not h or not a or min(h.games, a.games) < MIN_GAMES[sport]:
+                row["avisos"] = ["muestra insuficiente para proyectar"]
+            elif reports is None:
+                row["avisos"] = ["no se pudieron leer las bajas: no se proyecta"]
+            else:
+                ih, sh = impacts(sport, h, teams.get(g["home"]) or teams.get(g["home_name"]) or [], values, day)
+                ia, sa = impacts(sport, a, teams.get(g["away"]) or teams.get(g["away_name"]) or [], values, day)
+                p = project(sport, h, a, league, absences={h.name: ih, a.name: ia},
+                            market_handicap=g["mkt_handicap"], prices_observed=g["mkt_total"] is not None)
+                avisos = []
+                if p.provenance.model_agrees_with_market is False:
+                    avisos.append("se aparta mucho de la casa: revisar antes de usar")
+                if any(not x["descontada"] for x in sh + sa):
+                    avisos.append("hay bajas sin descontar")
+                row |= {"proy": export(p), "bajas": {h.name: sh, a.name: sa}, "avisos": avisos,
+                        "b2b": [t.name for t in (h, a) if t.back_to_back]}
+            rows.append(row)
+    return rows
+
+
+def run(out: Path, today: date | None = None) -> dict:
+    today = today or datetime.now(LOCAL).date()
+    old = json.loads(out.read_text()) if out.exists() else {}
+    prev = {r["id"]: r for r in old.get("partidos", []) + old.get("historial", [])}
+    fuentes, partidos, finales = {}, [], {}
+    season = today.year + 1 if today.month >= 9 else today.year
+
+    def tryit(name, fn):
+        try:
+            v = fn()
+            fuentes[name] = "ok"
+            return v
+        except Exception as e:  # una fuente caida no tumba las demas; queda a la vista
+            fuentes[name] = f"fallo: {type(e).__name__} {e}"[:160]
+            return None
+
+    for sport in ("nhl", "nba", "nfl"):
+        games = tryit(f"{sport} calendario", lambda: season_games(sport, today))
+        if not games:
+            continue
+        finales |= {g["id"]: g for g in games if g["done"]}
+        reports = tryit(f"{sport} bajas", lambda: fetch(sport))
+        values = None
+        if sport == "nba":
+            values = tryit("nba valor de jugadores", lambda: nba_values(season))
+        elif sport == "nhl":
+            values = tryit("nhl valor de jugadores", lambda: nhl_values(season))
+        partidos += build(sport, games, reports, values, today, prev)
+
+    historial = []
+    for r in prev.values():
+        if r.get("proy") and r["id"] in finales and r["date"] < today.isoformat():
+            r |= {k: finales[r["id"]][k] for k in ("hs", "as", "state", "done")}
+            grade(r)
+        if r.get("nota"):
+            historial.append(r)
+    for r in partidos:
+        if r.get("proy") and r["done"]:
+            grade(r)
+    data = {"generado": datetime.now(LOCAL).isoformat(timespec="minutes"), "hoy": today.isoformat(),
+            "fuentes": fuentes, "partidos": sorted(partidos, key=lambda r: (r["date"], r["time"])),
+            "historial": sorted(historial, key=lambda r: r["date"])[-2000:]}
+    out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    return data
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out", type=Path, required=True)
+    d = run(ap.parse_args().out)
+    for k, v in d["fuentes"].items():
+        print(f"{k:28s} {v}")
+    for r in d["partidos"]:
+        p = r.get("proy")
+        print(r["date"], r["time"], r["sport"], f"{r['away']}@{r['home']}", r["state"],
+              f"{p['visita']}-{p['local']} total {p['total']} local {p['gana_local']:.0%} casa {r['mkt_handicap']}/{r['mkt_total']}"
+              if p else "sin proyeccion", "; ".join(r.get("avisos", [])))
+    print(len(d["historial"]), "calificados")
+    if not any(r.get("proy") for r in d["partidos"]) and any(v != "ok" for v in d["fuentes"].values()):
+        raise SystemExit("ninguna proyeccion y hay fuentes caidas")
+
+
+if __name__ == "__main__":
+    main()

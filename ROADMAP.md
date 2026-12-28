@@ -97,6 +97,24 @@ igual para NHL, NBA, NFL y MLB.
 - [ ] Alimentar la interfaz desde el motor en vivo, no desde JSON generado
 - [ ] Simulacion correlacionada para SGP y props
 
+## Calibracion (28-dic-2026)
+
+Medido sobre los 15 picks del 27-dic: 7 aciertos contra 10.39 esperados, con
+sobreconfianza en los tres tramos. Corregido con valores de investigacion.
+
+- [x] `sportlab/calibration.py` — encogimiento logit de un parametro
+- [x] MARGIN_SD 12.5 -> 13.5 y TOTAL_SD 17.0 -> 18.5 (iban BAJOS, no altos:
+      el mercado de cierre ya yerra 13.2 y 18.0, y un modelo propio no puede
+      errar menos que el mercado)
+- [x] SHRINKAGE_GAMES 20 -> 171, desde la fiabilidad 0.09 medida por
+      Jones (2008) para el split local/visita de una temporada
+- [ ] Reestimar `a` con mas de 300 partidos, sobre TODOS los pronosticos y no
+      solo sobre los picks (calibrar solo con picks sesga: son justo los casos
+      donde el modelo mas se aparta del mercado)
+- [ ] NHL: goles a puerta vacia (0.39/partido) y prorroga/shootout (20-27%),
+      que rompen el Poisson simple en el final del partido
+- [ ] NBA: separar ritmo de eficiencia en vez de multiplicar promedios
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

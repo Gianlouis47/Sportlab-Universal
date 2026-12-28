@@ -28,12 +28,28 @@ from dataclasses import dataclass
 # fecha, y no enterrado en el código.
 HOME_ADVANTAGE_MARGIN = 1.92
 
-# Dispersión. ESTOS DOS VALORES NO ESTÁN CALIBRADOS con datos partido a
-# partido: son los valores de referencia habituales para la NBA moderna.
-# Calibrarlos exige el historial de marcadores finales, que el libro de picks
-# irá acumulando. Hasta entonces son un supuesto declarado, no una medición.
-MARGIN_SD = 12.5
-TOTAL_SD = 17.0
+# Dispersión del error del modelo. Son PISOS, no estimaciones optimistas.
+#
+# El mercado de cierre de NBA yerra el margen con una desviación de 13,2 (RMSE
+# medido sobre ~3.600 partidos recientes) y el total con ~18,0 (RMSE 17,9-18,2
+# en 2021-23; error absoluto medio de 14,4 puntos sobre 9.508 partidos
+# 2018-2026). Un modelo propio no puede errar menos que el mercado.
+#
+# La desviación correcta para un modelo propio es mayor que la del mercado:
+#
+#     sigma_modelo^2 = sigma_mercado^2 + Var(modelo - mercado)
+#
+# Con una diferencia típica de 5 puntos contra el cierre en totales y 3 en
+# margen, eso da 18,7 y 13,5. Esos son los valores de abajo.
+#
+# ADVERTENCIA CONTRA UN ERROR TENTADOR: si el error medido sobre pocos picks
+# sale menor que estos números, NO hay que bajarlos. El 27-dic el error medio
+# fue 12,8 puntos sobre 12 partidos, que implicaría una desviación de 16 y
+# sería mejor que el mercado: con esa muestra está a menos de un error
+# estándar del mercado y es compatible con azar. Bajar la desviación hace las
+# probabilidades más extremas, que es justo el defecto que ya tiene el motor.
+MARGIN_SD = 13.5
+TOTAL_SD = 18.5
 
 
 @dataclass(frozen=True)

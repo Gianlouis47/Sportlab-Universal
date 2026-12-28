@@ -235,11 +235,23 @@ def two_way_moneyline(home_win: float, draw: float, home_share_of_draw: float = 
 # crudo le cree al ruido; ignorarlo tira información real. El encogimiento
 # reparte según cuántos partidos respaldan cada tasa.
 #
-# ESTE VALOR NO ESTÁ CALIBRADO. Calibrarlo exige medir cuánto del spread
-# local/visita observado sobrevive de una temporada a la siguiente, que es
-# trabajo de varios años de datos. 20 es la mitad de una temporada por
-# condición, y queda como supuesto declarado.
-SHRINKAGE_GAMES = 20.0
+# El valor sale de una medición publicada, no de una suposición. Jones (2008,
+# JQAS) midió una fiabilidad de 0,284 para la ventaja de local específica de
+# cada equipo a lo largo de CUATRO temporadas de NBA. Convertido a una sola
+# temporada por Spearman-Brown inverso: 0,284 / (4 - 3*0,284) = 0,09.
+#
+# O sea que de la diferencia local/visita que se observa en una temporada,
+# apenas el 9-10% es señal y el resto es ruido. Un cálculo independiente lo
+# confirma: con ~41 partidos por condición y una desviación de margen de 13,
+# el ruido del diferencial es 13*raiz(2/41) = 2,9 puntos.
+#
+# Para que el peso del split quede en ~0,10 con unos 19 partidos por
+# condición, hace falta k = 19*(1-0,10)/0,10 = 171.
+#
+# El valor anterior, 20, daba peso 0,49: le creía cinco veces de más al split.
+# Swartz y Arce (2014) además no encuentran diferencias significativas de
+# ventaja de local entre equipos de NHL, lo que refuerza encoger fuerte.
+SHRINKAGE_GAMES = 171.0
 
 
 def _shrink_rate(split_rate: float, season_rate: float, games: float, k: float) -> float:

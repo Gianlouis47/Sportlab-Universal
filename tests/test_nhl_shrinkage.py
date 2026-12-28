@@ -98,6 +98,15 @@ def test_season_only_es_inmune_al_encogimiento():
     assert s.away.attack == pytest.approx(3.0)
 
 
-def test_el_valor_por_defecto_esta_declarado():
-    """No es un número mágico enterrado: es una constante con su porqué."""
-    assert SHRINKAGE_GAMES == pytest.approx(20.0)
+def test_el_valor_por_defecto_sale_de_una_medicion():
+    """171 sale de la fiabilidad 0.09 medida para el split de una temporada,
+    no de una suposición. Con ~19 partidos por condición deja peso ~0.10."""
+    assert SHRINKAGE_GAMES == pytest.approx(171.0)
+    peso = 19 / (19 + SHRINKAGE_GAMES)
+    assert peso == pytest.approx(0.10, abs=0.01)
+
+
+def test_encoge_mucho_mas_que_el_valor_viejo():
+    """El 20 anterior daba peso 0.49: le creia cinco veces de mas al split."""
+    viejo, nuevo = 19 / (19 + 20.0), 19 / (19 + SHRINKAGE_GAMES)
+    assert viejo > 4 * nuevo

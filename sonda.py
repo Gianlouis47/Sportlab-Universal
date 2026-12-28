@@ -1,25 +1,8 @@
-import json,urllib.request as u,time
-def g(x):
-    return json.loads(u.urlopen(u.Request(x,headers={"User-Agent":"Mozilla/5.0 (sportlab)"}),timeout=40).read())
-B="https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
-W={"gs":["Curry","Draymond","Horford"],"tor":["Scottie Barnes"],"min":["Anthony Edwards","Hyland"],"phx":["Dillon Brooks"],"den":["DeRozan"]}
-for t,ns in W.items():
-    r=g(f"{B}/teams/{t}/roster")
-    for a in r["athletes"]:
-        if any(n.lower() in a["displayName"].lower() for n in ns):
-            try:
-                d=g(f"https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/{a['id']}/gamelog")
-                print("NAMES",json.dumps(d.get("names")))
-                for s in d.get("seasonTypes",[]):
-                    if "Regular" not in s["displayName"]: continue
-                    for c in s["categories"]:
-                        if c.get("type")!="event": continue
-                        for e in c["events"]:
-                            m=d["events"][e["eventId"]]
-                            print("ROW",json.dumps([t,a["displayName"],s["displayName"],m["gameDate"],(m.get("team")or{}).get("abbreviation"),m.get("atVs"),(m.get("opponent")or{}).get("abbreviation"),e["stats"]]))
-            except Exception as e: print("ERR",a["displayName"],e)
-            time.sleep(.3)
-j=g(f"{B}/injuries")
-for T in j["injuries"]:
-    for i in T["injuries"]:
-        if i["athlete"].get("team",{}).get("abbreviation","").lower() in W: print("INJ",json.dumps([i["athlete"]["team"]["abbreviation"],i["athlete"]["displayName"],i["status"],i.get("date"),(i.get("shortComment")or"")[:220]]))
+import re,json,urllib.request as u
+h=u.urlopen(u.Request("https://www.basketball-reference.com/leagues/NBA_2027.html",headers={"User-Agent":"Mozilla/5.0 (sportlab)"}),timeout=40).read().decode().replace("<!--","").replace("-->","")
+for tid in("per_game-opponent","per_game-team"):
+    m=re.search(r'<table[^>]*id="%s".*?</table>'%tid,h,re.S)
+    print("TAB",tid,bool(m))
+    for row in re.findall(r"<tr[^>]*>(.*?)</tr>",m.group(0),re.S):
+        c={k:re.sub("<[^>]+>","",v).strip() for k,v in re.findall(r'data-stat="(\w+)"[^>]*>(.*?)</t[dh]>',row,re.S)}
+        if c.get("team") and c["team"]!="Team": print("ROW",json.dumps([tid,c]))

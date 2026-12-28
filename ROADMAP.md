@@ -134,6 +134,29 @@ Se detecto solo porque una probabilidad dio 0.0%, que es imposible.
       vez de romper el resultado en silencio
 - [x] Identidad over+under+push=1 como guarda independiente del nombre
 
+## Auditoria de fallo silencioso (28-dic-2026)
+
+Despues del bug de la tupla se audito el codigo con ruff buscando la misma
+clase de defecto: el que no lanza excepcion y devuelve un numero verosimil.
+
+- [x] `Band` tenia SEIS series paralelas sin garantia de medir igual, y
+      `cover_at` las recorria con un zip sin `strict`: un desajuste recortaba
+      por la lista corta y devolvia la probabilidad de otro minuto, sin aviso.
+      Invariante en `__post_init__` (el momento donde estaria el defecto real)
+      mas `strict=True` como defensa en profundidad
+- [x] Comprobado que `Band` es `frozen`: el invariante no caduca, porque por
+      la via normal ninguna serie se puede desalinear despues
+- [x] `MatchupReport` tiene dos listas pero NO son paralelas (facetas y
+      riesgos son cosas distintas): revisado y sin cambios
+- [x] `test_un_informe_vacio_no_promedia` pasaba una mutacion: sin la guarda,
+      `mean([])` lanza StatisticsError, que hereda de ValueError, asi que un
+      `pytest.raises(ValueError)` a secas no distinguia nada. Ahora comprueba
+      el mensaje y caza la regresion
+- [x] 11 tests mas (294 en total), seis de ellos uno por serie de la banda
+
+Lo cosmetico de ruff (120 lineas largas, 63 mensajes de excepcion) se deja: no
+es deuda tecnica, es ruido, y tocarlo no aporta valor.
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

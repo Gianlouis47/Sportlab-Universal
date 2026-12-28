@@ -144,3 +144,69 @@ def test_todo_sigue_desempacandose_como_antes(matriz):
     assert over == total_goals_probabilities(matriz, 6.5).over
     a, b = no_vig_probabilities(-110, -110)
     assert a == pytest.approx(0.5)
+
+
+# --- Series paralelas: el invariante de la banda --------------------------
+
+def _banda(**cambios):
+    from sportlab.trajectory import Band
+    base = dict(clocks=[0.0, 12.0, 24.0], median_margin=[0.0, 1.0, 2.0],
+                low_margin=[-8.0, -7.0, -6.0], high_margin=[8.0, 9.0, 10.0],
+                median_total=[0.0, 55.0, 110.0], cover_probability=[0.5, 0.52, 0.55],
+                line=-3.5, runs=8000)
+    return Band(**{**base, **cambios})
+
+
+def test_una_banda_coherente_se_construye():
+    assert _banda().cover_at(12.0) == pytest.approx(0.52)
+
+
+@pytest.mark.parametrize("serie", [
+    "clocks", "median_margin", "low_margin", "high_margin",
+    "median_total", "cover_probability",
+])
+def test_ninguna_serie_puede_medir_distinto(serie):
+    """Si una de las seis se desalinea, construir la banda falla.
+
+    Antes no fallaba: el zip recortaba por la lista corta y cover_at
+    devolvia una probabilidad de otro minuto, sin aviso.
+    """
+    with pytest.raises(ValueError, match="no miden igual"):
+        _banda(**{serie: [0.0, 1.0]})
+
+
+def test_el_error_dice_que_serie_se_desalineo():
+    """El mensaje trae los largos, para no tener que adivinar cual fallo."""
+    with pytest.raises(ValueError) as e:
+        _banda(clocks=[0.0])
+    assert "clocks" in str(e.value) and "1" in str(e.value)
+
+
+def test_una_banda_sin_corridas_no_describe_nada():
+    with pytest.raises(ValueError, match="sin corridas"):
+        _banda(runs=0)
+
+
+def test_la_banda_es_inmutable_asi_que_el_invariante_no_caduca():
+    """Band es frozen: ninguna serie se puede cambiar tras construirla.
+
+    Por eso comprobar el invariante en __post_init__ basta — no hay un
+    momento posterior en que las seis series puedan desalinearse por la via
+    normal.
+    """
+    from dataclasses import FrozenInstanceError
+    b = _banda()
+    with pytest.raises(FrozenInstanceError):
+        b.cover_probability = [0.5, 0.52]
+
+
+def test_strict_cubre_el_desajuste_que_burla_a_frozen():
+    """object.__setattr__ salta la inmutabilidad; strict=True lo detiene igual.
+
+    Es defensa en profundidad, no la guarda principal: por la via normal este
+    estado no se alcanza.
+    """
+    b = _banda()
+    object.__setattr__(b, "cover_probability", [0.5, 0.52])
+    with pytest.raises(ValueError):
+        b.cover_at(99.0)

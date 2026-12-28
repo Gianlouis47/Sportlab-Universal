@@ -101,11 +101,16 @@ def test_empatar_con_el_cierre_no_es_ventaja():
 
 
 def test_un_informe_vacio_no_promedia():
+    """Comprueba el mensaje, no solo el tipo.
+
+    Sin la guarda explicita, mean([]) lanza StatisticsError, que hereda de
+    ValueError: un pytest.raises(ValueError) a secas pasa igual y no
+    distingue la guarda de dominio del error incidental de la libreria.
+    """
     vacio = ClosingReport([])
-    with pytest.raises(ValueError):
-        vacio.average_clv
-    with pytest.raises(ValueError):
-        vacio.beat_rate
+    for leer in (lambda: vacio.average_clv, lambda: vacio.beat_rate):
+        with pytest.raises(ValueError, match="no comparisons"):
+            leer()
 
 
 def test_el_resumen_trae_el_veredicto():

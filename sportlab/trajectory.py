@@ -201,9 +201,32 @@ class Band:
     line: float
     runs: int
 
+    def __post_init__(self) -> None:
+        """Las seis series van en paralelo: si una no mide igual, todo lo que
+        se lea de aquí es silenciosamente falso.
+
+        Un zip de listas de distinto largo no falla: recorta por la corta y
+        devuelve un numero verosimil. Por eso el invariante se comprueba al
+        construir, que es donde estaria el defecto de verdad, y no en cada
+        lectura.
+        """
+        series = {
+            "clocks": self.clocks,
+            "median_margin": self.median_margin,
+            "low_margin": self.low_margin,
+            "high_margin": self.high_margin,
+            "median_total": self.median_total,
+            "cover_probability": self.cover_probability,
+        }
+        largos = {nombre: len(valores) for nombre, valores in series.items()}
+        if len(set(largos.values())) > 1:
+            raise ValueError(f"las series de la banda no miden igual: {largos}")
+        if self.runs <= 0:
+            raise ValueError("una banda sin corridas no describe nada")
+
     def cover_at(self, clock: float) -> float:
         """Probabilidad de cubrir la línea, vista desde ese minuto."""
-        for c, p in zip(self.clocks, self.cover_probability):
+        for c, p in zip(self.clocks, self.cover_probability, strict=True):
             if c >= clock:
                 return p
         return self.cover_probability[-1] if self.cover_probability else 0.0

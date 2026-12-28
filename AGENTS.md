@@ -39,10 +39,10 @@ comprobó. Antes de cualquier recomendación: ¿qué dato le falta al modelo?
 > Golden State jugaba sin Curry, Green, Horford, Melton, Moody y Butler. No era
 > ventaja: era ignorancia, y apuntaba al lado contrario.
 
-Esta regla la impone el código, no la memoria: `sportlab.provenance.Provenance`
-declara qué comprobó una proyección, y `recommendable` es False mientras falten
-las bajas o el precio. Todos sus campos arrancan en False a propósito — hay que
-declarar lo que se verificó, no lo que se omitió.
+Esta regla la impone el código: `sportlab.projection.project` es el punto de
+entrada para NBA, NHL y NFL, y falla si no recibe las bajas de los dos equipos.
+Aplica fuerza calibrada, bajas y descanso, y devuelve su `Provenance`.
+`forecast.py` es la capa anterior y NO revisa bajas: no usarla para recomendar.
 
 ### 2. Los datos malos se eliminan, no se arrastran
 

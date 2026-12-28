@@ -254,6 +254,16 @@ de nueve goles no existe: era mi propia correccion.
       plataforma. `recommend_alternative` tiene que conocer el rango real que
       ofrece la casa en vez de proponer lineas imposibles
 
+## Calibracion por frecuencia y motor unificado (28-dic-2026)
+
+- [x] Prueba sin mirar el futuro: 618 partidos de NHL, 478 de NBA, 783 de NFL
+- [x] Encogimiento hacia la liga: 15 partidos NBA, 40 NHL, 4 NFL
+- [x] `sportlab/projection.py`: bajas obligatorias, descanso, prorroga y mercado
+- [ ] Validar por frecuencia el ajuste de bajas (hace falta historico de alineaciones)
+- [ ] Bajas de NFL: se revisan pero no se descuentan, falta valor por jugador
+- [ ] Altitud: 8 partidos en Denver no alcanzan para medirla; fuera de `projection`
+- [ ] Lectura de bajas automatica: hoy se hace con el navegador
+
 ## Infraestructura pendiente (bloquea todo lo demás)
 - [ ] **Verificador**: registrar cada pick sellado antes del partido, calificarlo
       automáticamente al día siguiente y medir acierto y ROI por deporte, mercado

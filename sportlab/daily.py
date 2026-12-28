@@ -27,9 +27,8 @@ from sportlab.sports.nhl.poisson import regulation_rates
 
 LOCAL = timezone(timedelta(hours=-4))       # hora dominicana, sin horario de verano
 MIN_GAMES = {"nba": 10, "nhl": 10, "nfl": 5}  # los mismos minimos de la calibracion
-SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/{path}/scoreboard?limit=1000&dates={a}-{b}"
-NHL_STATS = ("https://api.nhle.com/stats/rest/en/{kind}/summary?limit=-1"
-             "&cayenneExp=seasonId={s}%20and%20gameTypeId=2")
+SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/{path}/scoreboard?limit=1000&dates={month}"
+NHL_CLUB = "https://api-web.nhle.com/v1/club-stats/{team}/{s}/2"
 BREF = "https://www.basketball-reference.com/leagues/NBA_{y}_advanced.html"
 BREF_TEAM = {"GS": "GSW", "NO": "NOP", "NY": "NYK", "SA": "SAS", "PHX": "PHO", "BKN": "BRK",
              "CHA": "CHO", "WSH": "WAS", "UTAH": "UTA"}
@@ -69,14 +68,14 @@ def parse_events(payload: dict, sport: str) -> list[dict]:
 
 
 def season_games(sport: str, today: date) -> list[dict]:
-    start = date(today.year if today.month >= 9 else today.year - 1, 9, 1)
-    out, a = {}, start
-    while a <= today + timedelta(days=1):
-        b = min(a + timedelta(days=20), today + timedelta(days=2))
-        url = SCOREBOARD.format(path=SPORT_PATHS[sport], a=a.strftime("%Y%m%d"), b=b.strftime("%Y%m%d"))
+    """Temporada completa, mes a mes: ESPN rechaza los rangos de fechas."""
+    y, m = (today.year if today.month >= 9 else today.year - 1), 9
+    last, out = today + timedelta(days=1), {}
+    while (y, m) <= (last.year, last.month):
+        url = SCOREBOARD.format(path=SPORT_PATHS[sport], month=f"{y}{m:02d}")
         for g in parse_events(json.loads(get(url)), sport):
             out[g["id"]] = g
-        a = b + timedelta(days=1)
+        y, m = (y, m + 1) if m < 12 else (y + 1, 1)
     return sorted(out.values(), key=lambda g: (g["date"], g["time"]))
 
 
@@ -118,18 +117,19 @@ def nba_values(season: int) -> dict[tuple[str, str], tuple]:
     return out
 
 
-def nhl_values(season: int) -> tuple[dict, dict]:
-    s = f"{season - 1}{season}"
-    sk = {key(p["skaterFullName"]): (p["gamesPlayed"], p["goals"], p["assists"])
-          for p in json.loads(get(NHL_STATS.format(kind="skater", s=s)))["data"]}
-    go = defaultdict(list)
-    for p in json.loads(get(NHL_STATS.format(kind="goalie", s=s)))["data"]:
-        go[(p.get("teamAbbrevs") or "").split(",")[-1]].append(
-            (key(p["goalieFullName"]), p["shotsAgainst"] or 0, p["goalsAgainst"] or 0))
-    return sk, go
-
-
 NHL_TEAM = {"LA": "LAK", "NJ": "NJD", "SJ": "SJS", "TB": "TBL", "UTAH": "UTA"}
+
+
+def nhl_values(season: int, teams: set[str]) -> tuple[dict, dict]:
+    """Produccion de cada jugador CON su equipo actual, que es lo que el equipo pierde."""
+    sk, go = {}, {}
+    for t in sorted(teams):
+        d = json.loads(get(NHL_CLUB.format(team=NHL_TEAM.get(t, t), s=f"{season - 1}{season}")))
+        name = lambda p: key(f"{p['firstName']['default']} {p['lastName']['default']}")
+        for p in d["skaters"]:
+            sk[(name(p), t)] = (p["gamesPlayed"], p["goals"], p["assists"])
+        go[t] = [(name(p), p["shotsAgainst"], p["goalsAgainst"]) for p in d["goalies"]]
+    return sk, go
 
 
 def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day: str):
@@ -144,14 +144,14 @@ def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day
                 imp = nba_absence(r.player, *v, form.games, p)
         elif sport == "nhl" and values:
             sk, go = values
-            team = go.get(NHL_TEAM.get(form.name, form.name), [])
+            team = go.get(form.name, [])
             known = True
             if r.position == "G":
                 if any(x[0] == key(r.player) for x in team) and len(team) > 1:
                     full = nhl_goalie_absence(key(r.player), team)
                     imp = AbsenceImpact(r.player, 0.0, full.allowed * p)
-            elif key(r.player) in sk:
-                g, go_, a = sk[key(r.player)]
+            elif (key(r.player), form.name) in sk:
+                g, go_, a = sk[(key(r.player), form.name)]
                 if g:
                     imp = nhl_skater_absence(r.player, min(g, form.games), go_, a, form.games, p)
         if imp:
@@ -243,7 +243,10 @@ def run(out: Path, today: date | None = None) -> dict:
         if sport == "nba":
             values = tryit("nba valor de jugadores", lambda: nba_values(season))
         elif sport == "nhl":
-            values = tryit("nhl valor de jugadores", lambda: nhl_values(season))
+            pending = {t for g in games if g["state"] == "pre" and
+                       today.isoformat() <= g["date"] <= (today + timedelta(days=1)).isoformat()
+                       for t in (g["home"], g["away"])}
+            values = tryit("nhl valor de jugadores", lambda: nhl_values(season, pending))
         partidos += build(sport, games, reports, values, today, prev)
 
     historial = []

@@ -103,3 +103,6 @@ con test, en vez de aparecer como misterio la próxima vez.
 Neon is the source of truth for dynamic structured records. GitHub is the source of truth for code, model definitions, tests, durable methodology, small reference datasets, mappings, research notes and archived legacy assets.
 
 Never commit secrets or credentials. Never use certainty language.
+
+## Rival en props de jugador
+Ninguna proyeccion de jugador se recomienda sin el rival. Usar `sportlab/props.py`, que ajusta por separado puntos, rebotes, asistencias y triples permitidos (`core.team_allowed`); nunca un solo numero de "defensa". Antes de recomendar, revisar tambien el historial del jugador contra ese equipo y decirlo si contradice la jugada: el modulo no lo incluye.

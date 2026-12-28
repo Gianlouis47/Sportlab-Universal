@@ -18,6 +18,9 @@ sportlab = "sportlab.cli:main"
 [tool.setuptools.packages.find]
 include = ["sportlab*"]
 
+[tool.setuptools.package-data]
+sportlab = ["panel.html"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

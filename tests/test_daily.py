@@ -51,3 +51,28 @@ def test_calificar():
     r = {"hs": 2, "as": 4, "proy": {"gana_local": 0.4, "total": 5.5}}
     grade(r)
     assert r["nota"] == {"prob": 0.6, "acerto": True, "error_total": 0.5}
+
+
+def test_homonimos_se_separan_por_posicion():
+    from sportlab.daily import impacts
+    from sportlab.projection import TeamForm
+    sk = {("eliaspettersson", "VAN", False): (27, 7, 18), ("eliaspettersson", "VAN", True): (30, 1, 4)}
+    f = TeamForm("VAN", 38, 103, 167)
+    centro = impacts("nhl", f, [InjuryReport("Elias Pettersson", "VAN", "C", "Out")], (sk, {}), "2026-12-28")[0]
+    defensa = impacts("nhl", f, [InjuryReport("Elias Pettersson", "VAN", "D", "Out")], (sk, {}), "2026-12-28")[0]
+    assert centro[0].scored < defensa[0].scored < 0
+
+
+def test_signo_del_handicap_sale_del_favorito():
+    from sportlab.daily import home_handicap
+    assert home_handicap({"spread": -9.5, "homeTeamOdds": {"favorite": True}}) == -9.5
+    assert home_handicap({"spread": -9.5, "homeTeamOdds": {"favorite": False}}) == 9.5
+    assert home_handicap({}) is None
+
+
+def test_lineas_y_pagina():
+    from sportlab.daily import render
+    r = build("nhl", PASADO + [HOY], [], ({}, {}), date(2026, 12, 28), {})[0]
+    for _, mas, menos in r["proy"]["totales"]:
+        assert abs(mas + menos - 1) < 1e-3
+    assert "\\u003c/script" in render({"x": "</script>"}, "a __DATOS__ b")

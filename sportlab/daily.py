@@ -23,7 +23,6 @@ from pathlib import Path
 from sportlab.ingest.injuries import SPORT_PATHS, InjuryReport, by_team, fetch
 from sportlab.projection import (CALIBRATION, AbsenceImpact, Projection, TeamForm, nba_absence,
                                  nhl_goalie_absence, nhl_skater_absence, project)
-from sportlab.sports.nhl.poisson import regulation_rates
 
 LOCAL = timezone(timedelta(hours=-4))       # hora dominicana, sin horario de verano
 MIN_GAMES = {"nba": 10, "nhl": 10, "nfl": 5}  # los mismos minimos de la calibracion
@@ -45,6 +44,14 @@ def key(name: str) -> str:
     return re.sub(r"[^a-z]", "", re.sub(r"\b(jr|sr|ii|iii|iv)\b\.?", "", plain))
 
 
+def home_handicap(odds: dict) -> float | None:
+    """Handicap del local: negativo si es favorito. El signo sale de quien es favorito."""
+    if odds.get("spread") is None:
+        return None
+    fav = (odds.get("homeTeamOdds") or {}).get("favorite")
+    return odds["spread"] if fav is None else (-1 if fav else 1) * abs(odds["spread"])
+
+
 def parse_events(payload: dict, sport: str) -> list[dict]:
     games = []
     for e in payload.get("events") or []:
@@ -62,7 +69,7 @@ def parse_events(payload: dict, sport: str) -> list[dict]:
             "home_name": side["home"]["team"].get("displayName", ""),
             "away_name": side["away"]["team"].get("displayName", ""),
             "hs": int(float(side["home"].get("score") or 0)), "as": int(float(side["away"].get("score") or 0)),
-            "mkt_handicap": odds.get("spread") if sport != "nhl" else None,
+            "mkt_handicap": home_handicap(odds) if sport != "nhl" else None,
             "mkt_total": odds.get("overUnder")})
     return games
 
@@ -127,7 +134,8 @@ def nhl_values(season: int, teams: set[str]) -> tuple[dict, dict]:
         d = json.loads(get(NHL_CLUB.format(team=NHL_TEAM.get(t, t), s=f"{season - 1}{season}")))
         name = lambda p: key(f"{p['firstName']['default']} {p['lastName']['default']}")
         for p in d["skaters"]:
-            sk[(name(p), t)] = (p["gamesPlayed"], p["goals"], p["assists"])
+            # La posicion separa homonimos: Vancouver tiene dos Elias Pettersson.
+            sk[(name(p), t, p["positionCode"] == "D")] = (p["gamesPlayed"], p["goals"], p["assists"])
         go[t] = [(name(p), p["shotsAgainst"], p["goalsAgainst"]) for p in d["goalies"]]
     return sk, go
 
@@ -150,8 +158,8 @@ def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day
                 if any(x[0] == key(r.player) for x in team) and len(team) > 1:
                     full = nhl_goalie_absence(key(r.player), team)
                     imp = AbsenceImpact(r.player, 0.0, full.allowed * p)
-            elif (key(r.player), form.name) in sk:
-                g, go_, a = sk[(key(r.player), form.name)]
+            elif (who := (key(r.player), form.name, r.position == "D")) in sk:
+                g, go_, a = sk[who]
                 if g:
                     imp = nhl_skater_absence(r.player, min(g, form.games), go_, a, form.games, p)
         if imp:
@@ -162,14 +170,32 @@ def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day
     return total, shown
 
 
-def export(p: Projection) -> dict:
+ALTERNATIVE = {"nba": (7.5, 7.5), "nfl": (12.0, 7.0)}  # distancia (total, handicap) a la linea principal
+
+
+def export(p: Projection, mkt_handicap: float | None, mkt_total: float | None) -> dict:
+    """Numeros listos para mostrar. La pagina no recalcula nada."""
     c = CALIBRATION[p.sport]
-    out = {"local": round(p.home_score, 2), "visita": round(p.away_score, 2), "total": round(p.total, 2),
-           "gana_local": round(p.covers(p.home, 0), 4), "sd_margen": c.margin_sd, "sd_total": c.total_sd}
     if p.sport == "nhl":
-        r = regulation_rates(p.home_score, p.away_score)
-        out["reg"] = [round(r.home, 4), round(r.away, 4)]
-    return out
+        totals, main = [3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5], mkt_total or 6.5
+        hcps = [(t, h) for t in (p.home, p.away) for h in (-1.5, 1.5, 2.5)]
+    else:
+        dt, dh = ALTERNATIVE[p.sport]
+        main = mkt_total or int(p.total) + 0.5
+        line = mkt_handicap if mkt_handicap is not None else -round(p.margin * 2) / 2
+        totals = [main - dt, main, main + dt]
+        hcps = [(p.home, line), (p.home, line + dh), (p.away, -line), (p.away, -line + dh)]
+    return {"local": round(p.home_score, 2), "visita": round(p.away_score, 2), "total": round(p.total, 2),
+            "gana_local": round(p.covers(p.home, 0), 4), "sd_margen": c.margin_sd, "sd_total": c.total_sd,
+            "principal": main, "totales": [[t, round(p.over(t), 4), round(p.under(t), 4)] for t in totals],
+            "handicaps": [[t, h, round(p.covers(t, h), 4)] for t, h in hcps]}
+
+
+def render(data: dict, template: str) -> str:
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    if template.count("__DATOS__") != 1:
+        raise ValueError("la plantilla debe tener un solo __DATOS__")
+    return template.replace("__DATOS__", payload)
 
 
 def grade(row: dict) -> None:
@@ -191,7 +217,7 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
             prev = old.get(g["id"])
             if g["state"] != "pre":
                 # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
-                for k in ("proy", "bajas", "b2b", "mkt_handicap", "mkt_total", "recomendable", "avisos"):
+                for k in ("proy", "bajas", "b2b", "mkt_handicap", "mkt_total", "avisos"):
                     if prev and k in prev:
                         row[k] = prev[k]
                 rows.append(row)
@@ -211,7 +237,7 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                     avisos.append("se aparta mucho de la casa: revisar antes de usar")
                 if any(not x["descontada"] for x in sh + sa):
                     avisos.append("hay bajas sin descontar")
-                row |= {"proy": export(p), "bajas": {h.name: sh, a.name: sa}, "avisos": avisos,
+                row |= {"proy": export(p, g["mkt_handicap"], g["mkt_total"]), "bajas": {h.name: sh, a.name: sa}, "avisos": avisos,
                         "b2b": [t.name for t in (h, a) if t.back_to_back]}
             rows.append(row)
     return rows
@@ -269,7 +295,12 @@ def run(out: Path, today: date | None = None) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, required=True)
-    d = run(ap.parse_args().out)
+    ap.add_argument("--html", type=Path, help="pagina lista para abrir")
+    args = ap.parse_args()
+    d = run(args.out)
+    if args.html:
+        template = (Path(__file__).parent / "panel.html").read_text(encoding="utf-8")
+        args.html.write_text(render(d, template), encoding="utf-8")
     for k, v in d["fuentes"].items():
         print(f"{k:28s} {v}")
     for r in d["partidos"]:

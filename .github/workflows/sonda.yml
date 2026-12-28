@@ -1,0 +1,13 @@
+name: sonda
+on: {push: {branches: [sonda]}}
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://site.api.espn.com/apis/site/v2/sports
+          for u in "$B/hockey/nhl/scoreboard?dates=20261201-20261221" "$B/hockey/nhl/scoreboard?limit=500&dates=20261201-20261207" "$B/hockey/nhl/scoreboard?limit=200&dates=20261201-20261207" "$B/hockey/nhl/scoreboard?dates=20261228" "$B/hockey/nhl/scoreboard?dates=202612&limit=400" "$B/basketball/nba/scoreboard?dates=20261228" "$B/football/nfl/scoreboard?dates=20261228" "$B/hockey/nhl/injuries" "$B/basketball/nba/injuries" "https://www.basketball-reference.com/leagues/NBA_2027_advanced.html" "https://api.nhle.com/stats/rest/en/skater/summary?limit=-1&cayenneExp=seasonId=20262027%20and%20gameTypeId=2"; do
+            c=$(curl -s -A "Mozilla/5.0 (sportlab)" -o o -w '%{http_code}' "$u"); echo "$c $(wc -c <o) ev=$(jq '.events|length' o 2>/dev/null) $u"; [ $c = 200 ] || { head -c 300 o; echo; }
+          done
+          curl -s "$B/hockey/nhl/scoreboard?dates=20261228" | jq -c '.events[0]|{date,season,st:.status.type,odds:(.competitions[0].odds[0]|{spread,overUnder}),t:[.competitions[0].competitors[]|[.homeAway,.team.abbreviation,.score]]}'
+          curl -s "$B/hockey/nhl/injuries" | jq -c '.injuries[0].injuries[0]|{status,date,details,a:(.athlete|{displayName,position,team})}' | head -c 1500

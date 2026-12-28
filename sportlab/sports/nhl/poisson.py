@@ -212,6 +212,72 @@ def margin_cover(matrix: ScoreMatrix, goals: int) -> MarginCover:
     return MarginCover(home_covers, 1 - home_covers)
 
 
+REGULATION_TIE_RATE = 0.2238
+"""Fraccion de partidos que pasan del tiempo reglamentario: 1778 de 7945, y la
+tasa es estable temporada a temporada (20.6% a 25.0% por temporada).
+
+Importa porque en los DOS desenlaces se suma exactamente un gol al total: el
+gol de la prorroga es real, y una victoria en penales acredita un gol al
+ganador. Por eso GF/GA de las tablas, que incluyen penales, van 0.22 goles por
+encima del total de tiempo reglamentario.
+"""
+
+
+def final_total_probabilities(matrix: ScoreMatrix, line: float) -> TotalProbabilities:
+    """Total INCLUYENDO prorroga y penales, a partir de una matriz de reglamentario.
+
+    La casa publica los dos mercados por separado y no son el mismo: la
+    escalera alterna de NHL es de tiempo reglamentario, mientras que el mercado
+    "incl. prorroga" es otro. Comparar una proyeccion que incluye prorroga
+    contra la escalera de reglamentario infla todos los "mas", que es lo que
+    pasaba el 28-dic-2026.
+
+    El gol extra no es un desplazamiento fijo de la media: solo ocurre cuando
+    el partido llega empatado, y eso la matriz ya lo sabe. Un empate en
+    reglamentario siempre se resuelve, asi que suma exactamente un gol.
+    """
+    empate = matrix.probability(lambda h, a: h == a)
+    # Sin empate el total final es el de reglamentario; con empate, uno mas.
+    over = (matrix.probability(lambda h, a: h != a and h + a > line)
+            + matrix.probability(lambda h, a: h == a and h + a + 1 > line))
+    under = (matrix.probability(lambda h, a: h != a and h + a < line)
+             + matrix.probability(lambda h, a: h == a and h + a + 1 < line))
+    push = (matrix.probability(lambda h, a: h != a and h + a == line)
+            + matrix.probability(lambda h, a: h == a and h + a + 1 == line))
+    del empate
+    return TotalProbabilities(over, under, push)
+
+
+def regulation_rates(lambda_home: float, lambda_away: float,
+                     tolerance: float = 1e-10) -> ExpectedGoals:
+    """Baja unos goles esperados que INCLUYEN prorroga a tiempo reglamentario.
+
+    GF/GA de las tablas incluyen los goles acreditados en penales, asi que un
+    lambda calculado con ellos describe el total final, no el de reglamentario.
+    Esta funcion busca el factor de escala s tal que, con lambdas s*lambda, el
+    total esperado de reglamentario MAS la probabilidad de empate vuelva a dar
+    el total original. Es una busqueda binaria sobre s, no una resta fija: la
+    probabilidad de empate depende de los propios lambdas.
+    """
+    if lambda_home <= 0 or lambda_away <= 0:
+        raise ValueError("expected goals must be positive")
+    objetivo = lambda_home + lambda_away
+    bajo, alto = 0.5, 1.0
+    for _ in range(200):
+        s = (bajo + alto) / 2
+        m = score_matrix(lambda_home * s, lambda_away * s)
+        final = objetivo * s + m.probability(lambda h, a: h == a)
+        if abs(final - objetivo) < tolerance:
+            break
+        if final > objetivo:
+            alto = s
+        else:
+            bajo = s
+    return ExpectedGoals(home_attack=lambda_home, away_attack=lambda_away,
+                         home_defense_factor=s, away_defense_factor=s,
+                         home=lambda_home * s, away=lambda_away * s)
+
+
 class HandicapCover(NamedTuple):
     """Quien cubre un handicap, por lado y con nombre.
 

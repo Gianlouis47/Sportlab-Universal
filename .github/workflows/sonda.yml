@@ -5,8 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          S=https://api.nhle.com/stats/rest/en
-          for u in "$S/skater/summary?limit=5&start=0&cayenneExp=seasonId=20262027" "$S/skater/summary?limit=5&cayenneExp=gameTypeId=2%20and%20seasonId%3C=20262027%20and%20seasonId%3E=20262027" "$S/skater/summary?isAggregate=false&isGame=false&start=0&limit=100&cayenneExp=gameTypeId=2%20and%20seasonId=20262027" "https://api-web.nhle.com/v1/club-stats/CAR/20262027/2" "https://api-web.nhle.com/v1/club-stats/CAR/now" "https://www.hockey-reference.com/leagues/NHL_2027_skaters.html"; do
-            c=$(curl -sL --compressed -A "Mozilla/5.0 (sportlab)" -o o -w '%{http_code}' "$u"); echo "OUT $c $(wc -c <o) $u"; head -c 250 o | tr '\n' ' '; echo; sleep 1
+          for m in 202409 202410 202411 202412 202501 202509 202510 202511 202512 202601 202609 202610 202611 202612; do
+            curl -s --compressed "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?limit=1000&dates=$m" | jq -r '.events[]|. as $e|.competitions[0].competitors as $c|($c[]|select(.homeAway=="home")) as $h|($c[]|select(.homeAway=="away")) as $a|["ROW",$e.date,($e.season.year|tostring),($e.season.type|tostring),$e.status.type.state,$h.team.abbreviation,$a.team.abbreviation,$h.score,$a.score,([$h.linescores[]?.value|tostring]|join("/")),([$a.linescores[]?.value|tostring]|join("/"))]|join(",")'
           done
-          curl -sL --compressed https://api-web.nhle.com/v1/club-stats/CAR/now | jq -c '{season,gameType,s:.skaters[0],g:.goalies}' | cut -c1-1800
+          curl -s --compressed "https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries" | jq -r '.injuries[].injuries[]|select(.athlete.team.abbreviation=="NYG" or .athlete.team.abbreviation=="DET")|"INJ,"+.athlete.team.abbreviation+","+.athlete.displayName+","+(.athlete.position.abbreviation//"")+","+.status+","+((.shortComment//"")[0:160])'

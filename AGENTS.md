@@ -111,3 +111,6 @@ Ninguna proyeccion de jugador se recomienda sin el rival. Usar `sportlab/props.p
 Cada detalle nuevo (portero, casa, descanso, rival, red vacia) pasa por el mismo camino: 1) medirlo ajustando con una temporada y probando en otra; 2) si mejora, entra al motor con su prueba; si empeora, NO entra y se anota igual; 3) una fila en `public.learning_log`; 4) actualizar la constante cuando haya mas partidos. Un detalle que suena logico pero empeora la prueba queda fuera.
 
 Medido el 28-dic-2026 en NHL (1,595 partidos): el portero abridor mejora; la red vacia y el empate tardio corrigen los handicaps; separar el promedio de casa y de visita empeora y la ventaja de local es casi cero (ganan 52 % y 50 %).
+
+## El modelo se examina solo
+`sportlab/evolve.py` corre lunes y jueves (`mejora.yml`): prueba valores vecinos de cada parametro sobre cuatro temporadas y acepta como maximo un cambio por deporte, solo si mejora en 99 % de los remuestreos, en la mayoria de las temporadas y sin empeorar la actual. La version vigente vive en la rama `modelo` con todo su historial; `sportlab/calibration.json` es el punto de partida. No editar parametros a mano ni bajar las puertas para que un cambio entre. Las ideas nuevas (un dato que hoy no se usa) se miden igual antes de programarlas.

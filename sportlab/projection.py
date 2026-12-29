@@ -20,9 +20,12 @@ Ese ajuste no esta validado por frecuencia; el resto si.
 """
 from __future__ import annotations
 
+import json
+import os
 from dataclasses import dataclass
 from functools import lru_cache
 from math import erf, exp, sqrt
+from pathlib import Path
 
 from sportlab.markets.recording import compare_to_market
 from sportlab.provenance import Provenance
@@ -30,19 +33,28 @@ from sportlab.provenance import Provenance
 
 @dataclass(frozen=True)
 class SportCalibration:
+    """Parametros medidos. Los cambia `sportlab.evolve` solo si pasan la prueba."""
     shrink_games: float
     home_advantage: float
     back_to_back: float
-    margin_sd: float
-    total_sd: float
-    test_games: int
+    margin_sd: float = 0.0        # NBA y NFL
+    total_sd: float = 0.0
+    carry: float = 0.0            # cuanto pesa como fue el equipo la temporada anterior
+    # Solo NHL: el final del partido que el Poisson no conoce.
+    late_tie: float = 0.0         # derrotas por 1 que terminan empatadas
+    empty_net_one: float = 0.0    # ventajas de 1 que terminan en 2
+    empty_net_two: float = 0.0    # ventajas de 2 que terminan en 3
+    late_goals: float = 0.0       # goles por equipo que ya aportan esos finales y la prorroga
 
 
-CALIBRATION = {
-    "nba": SportCalibration(15, 1.92, 2.0, 14.4, 18.5, 192),
-    "nfl": SportCalibration(4, 2.0, 0.0, 12.6, 13.9, 158),
-    "nhl": SportCalibration(40, 0.0, 0.42, 0.0, 0.0, 248),  # NHL usa Poisson, no normal
-}
+def load_calibration(path: str | Path | None = None) -> dict[str, SportCalibration]:
+    """`SPORTLAB_CALIBRATION` apunta a la version mas nueva; si no, la del paquete."""
+    path = path or os.environ.get("SPORTLAB_CALIBRATION") or Path(__file__).with_name("calibration.json")
+    return {sport: SportCalibration(**values)
+            for sport, values in json.loads(Path(path).read_text(encoding="utf-8"))["deportes"].items()}
+
+
+CALIBRATION = load_calibration()
 
 
 @dataclass(frozen=True)
@@ -52,6 +64,9 @@ class TeamForm:
     scored: float
     allowed: float
     back_to_back: bool = False
+    # Temporada anterior como razon contra la liga: 1.05 = 5 % por encima.
+    prior_scored: float = 1.0
+    prior_allowed: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -104,21 +119,17 @@ def nhl_starter(player: str, starter: tuple[float, float], team: tuple[float, fl
                          (goals_per_shot(starter, 2500.0) - goals_per_shot(team, 1500.0)) * shots_per_game)
 
 
-# El Poisson solo no sabe que el final del partido es distinto. Fracciones medidas en
-# 1,595 partidos; ajustadas con 2025-26 y probadas en 2026-27, el +2.5 paso de decir
-# 84.7 % a 80.4 % cuando la realidad fue 80.6 %.
-NHL_LATE_TIE = 0.235        # de los que se pierden por 1, cuantos se empatan al final
-NHL_EMPTY_NET_ONE = 0.138   # ventaja de 1 que termina en 2 con la red vacia
-NHL_EMPTY_NET_TWO = 0.393   # ventaja de 2 que termina en 3 con la red vacia
-NHL_LATE_GOALS = 0.19       # goles por equipo que ya aportan esos finales y la prorroga
 NHL_MAX_GOALS = 15
 
 
-@lru_cache(maxsize=256)
-def nhl_final_scores(home: float, away: float) -> dict[tuple[int, int], float]:
-    """Probabilidad de cada marcador final, con red vacia, empate tardio y prorroga."""
+@lru_cache(maxsize=512)
+def nhl_final_scores(home: float, away: float, c: SportCalibration) -> dict[tuple[int, int], float]:
+    """Probabilidad de cada marcador final, con red vacia, empate tardio y prorroga.
+
+    Medido en 1,595 partidos: con Poisson puro el +2.5 decia 84.7 % y ocurria 80.6 %.
+    """
     def goals(rate: float) -> list[float]:
-        rate = max(rate - NHL_LATE_GOALS, 0.5)
+        rate = max(rate - c.late_goals, 0.5)
         p = [exp(-rate)]
         for k in range(1, NHL_MAX_GOALS):
             p.append(p[-1] * rate / k)
@@ -141,12 +152,12 @@ def nhl_final_scores(home: float, away: float) -> dict[tuple[int, int], float]:
             if lead == 0:
                 tie(h, p)
             elif lead == 1:
-                tie(max(h, a), p * NHL_LATE_TIE)
-                add(h + up[0], a + up[1], p * NHL_EMPTY_NET_ONE)
-                add(h, a, p * (1 - NHL_LATE_TIE - NHL_EMPTY_NET_ONE))
+                tie(max(h, a), p * c.late_tie)
+                add(h + up[0], a + up[1], p * c.empty_net_one)
+                add(h, a, p * (1 - c.late_tie - c.empty_net_one))
             elif lead == 2:
-                add(h + up[0], a + up[1], p * NHL_EMPTY_NET_TWO)
-                add(h, a, p * (1 - NHL_EMPTY_NET_TWO))
+                add(h + up[0], a + up[1], p * c.empty_net_two)
+                add(h, a, p * (1 - c.empty_net_two))
             else:
                 add(h, a, p)
     total = sum(final.values())
@@ -165,6 +176,7 @@ class Projection:
     home_score: float
     away_score: float
     provenance: Provenance
+    calibration: SportCalibration
 
     @property
     def margin(self) -> float:
@@ -175,7 +187,8 @@ class Projection:
         return self.home_score + self.away_score
 
     def _hockey(self, predicate) -> float:
-        return sum(p for (h, a), p in nhl_final_scores(self.home_score, self.away_score).items()
+        return sum(p for (h, a), p in nhl_final_scores(
+            self.home_score, self.away_score, self.calibration).items()
                    if predicate(h, a))
 
     def covers(self, team: str, handicap: float) -> float:
@@ -185,12 +198,12 @@ class Projection:
         sign = 1 if team == self.home else -1
         if self.sport == "nhl":
             return self._hockey(lambda h, a: sign * (h - a) + handicap > 0)
-        return _cdf((sign * self.margin + handicap) / CALIBRATION[self.sport].margin_sd)
+        return _cdf((sign * self.margin + handicap) / self.calibration.margin_sd)
 
     def over(self, line: float) -> float:
         if self.sport == "nhl":
             return self._hockey(lambda h, a: h + a > line)
-        return 1 - _cdf((line - self.total) / CALIBRATION[self.sport].total_sd)
+        return 1 - _cdf((line - self.total) / self.calibration.total_sd)
 
     def under(self, line: float) -> float:
         if self.sport == "nhl":
@@ -200,19 +213,21 @@ class Projection:
 
 def project(sport: str, home: TeamForm, away: TeamForm, league_average: float, *,
             absences: dict[str, list[AbsenceImpact]],
-            market_handicap: float | None = None, prices_observed: bool = False) -> Projection:
+            market_handicap: float | None = None, prices_observed: bool = False,
+            calibration: SportCalibration | None = None) -> Projection:
     """Proyecta un partido. Falla si falta revisar las bajas de algun equipo."""
     missing = [t.name for t in (home, away) if t.name not in absences]
     if missing:
         raise ValueError(f"faltan las bajas de: {', '.join(missing)}")
-    c = CALIBRATION[sport]
+    c = calibration or CALIBRATION[sport]
 
-    def rate(points: float, games: int) -> float:
-        return (points + c.shrink_games * league_average) / (games + c.shrink_games)
+    def rate(points: float, games: int, prior: float) -> float:
+        start = league_average * (1 + c.carry * (prior - 1))
+        return (points + c.shrink_games * start) / (games + c.shrink_games)
 
     def side(t: TeamForm) -> tuple[float, float]:
-        return (rate(t.scored, t.games) + sum(x.scored for x in absences[t.name]),
-                rate(t.allowed, t.games) + sum(x.allowed for x in absences[t.name]))
+        return (rate(t.scored, t.games, t.prior_scored) + sum(x.scored for x in absences[t.name]),
+                rate(t.allowed, t.games, t.prior_allowed) + sum(x.allowed for x in absences[t.name]))
 
     (ha, hd), (aa, ad) = side(home), side(away)
     shift = (c.home_advantage + c.back_to_back * (away.back_to_back - home.back_to_back)) / 2
@@ -222,4 +237,4 @@ def project(sport: str, home: TeamForm, away: TeamForm, league_average: float, *
         agrees = not compare_to_market(h - a, market_handicap).suspicious
     return Projection(sport, home.name, away.name, h, a, Provenance(
         injuries_checked=True, prices_observed=prices_observed,
-        model_agrees_with_market=agrees, measured_error=True))
+        model_agrees_with_market=agrees, measured_error=True), c)

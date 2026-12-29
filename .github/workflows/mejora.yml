@@ -1,0 +1,40 @@
+name: mejora-del-modelo
+on:
+  schedule:
+    - cron: '41 9 * * 1,4'   # lunes y jueves, 5:41 a. m. hora dominicana, antes del analisis
+  workflow_dispatch:
+  push:
+    paths: ['sportlab/evolve.py', '.github/workflows/mejora.yml']
+permissions:
+  contents: write
+concurrency: mejora-del-modelo
+jobs:
+  examen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e .
+      - name: Traer el modelo vigente y los pronosticos calificados
+        run: |
+          mkdir -p /tmp/m
+          git fetch origin panel && git show FETCH_HEAD:panel.json > /tmp/m/panel.json || rm -f /tmp/m/panel.json
+          if git fetch origin modelo; then
+            git worktree add -B modelo /tmp/modelo FETCH_HEAD
+          else
+            git worktree add --detach /tmp/modelo && cd /tmp/modelo
+            git checkout --orphan modelo && git rm -rfq .
+          fi
+      - run: >
+          python -m sportlab.evolve --actual /tmp/modelo/calibration.json --panel /tmp/m/panel.json
+          --out /tmp/m/calibration.json --reporte /tmp/m/mejora.json
+      - name: Guardar la version nueva, con historial
+        run: |
+          cp /tmp/m/calibration.json /tmp/m/mejora.json /tmp/modelo/
+          cd /tmp/modelo && git add calibration.json mejora.json
+          v=$(python3 -c "import json;print(json.load(open('calibration.json'))['version'])")
+          git -c user.name=sportlab -c user.email=noreply@github.com commit -qm "modelo v$v, examen $(date -u +%F)" || exit 0
+          git push -q origin modelo

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import unicodedata
 import urllib.request
@@ -95,7 +96,29 @@ def season_games(sport: str, today: date) -> list[dict]:
     return sorted(out.values(), key=lambda g: (g["date"], g["time"]))
 
 
-def forms(games: list[dict], day: str) -> tuple[dict[str, TeamForm], float]:
+def season_ratios(acc: dict[str, list]) -> dict[str, tuple[float, float]]:
+    """Ataque y defensa de cada equipo contra la liga. `acc`: (juegos, a favor, en contra, ...)."""
+    games = sum(r[0] for r in acc.values())
+    if not games:
+        return {}
+    league = sum(r[1] for r in acc.values()) / games
+    return {t: (r[1] / r[0] / league, r[2] / r[0] / league) for t, r in acc.items() if r[0]}
+
+
+def previous_season(sport: str, today: date) -> dict[str, tuple[float, float]]:
+    """Como termino cada equipo la temporada pasada."""
+    first = today.year if today.month >= 9 else today.year - 1
+    acc: dict[str, list] = defaultdict(lambda: [0, 0, 0])
+    for g in season_games(sport, date(first, 4, 30)):
+        if g["type"] == 2 and g["done"]:
+            for t, f, c in ((g["home"], g["hs"], g["as"]), (g["away"], g["as"], g["hs"])):
+                r = acc[t]
+                r[0] += 1; r[1] += f; r[2] += c
+    return season_ratios(acc)
+
+
+def forms(games: list[dict], day: str,
+          prior: dict[str, tuple[float, float]] | None = None) -> tuple[dict[str, TeamForm], float]:
     """Forma de cada equipo con lo jugado ANTES de `day`."""
     acc = defaultdict(lambda: [0, 0, 0, ""])
     for g in games:
@@ -108,7 +131,7 @@ def forms(games: list[dict], day: str) -> tuple[dict[str, TeamForm], float]:
     ayer = (date.fromisoformat(day) - timedelta(days=1)).isoformat()
     # Para mañana cuenta tambien quien juega hoy aunque no haya terminado.
     played = {t for g in games if g["date"] == ayer for t in (g["home"], g["away"])}
-    return ({t: TeamForm(t, r[0], r[1], r[2], t in played) for t, r in acc.items()},
+    return ({t: TeamForm(t, r[0], r[1], r[2], t in played, *(prior or {}).get(t, (1.0, 1.0))) for t, r in acc.items()},
             sum(r[1] for r in acc.values()) / n if n else 0.0)
 
 
@@ -243,18 +266,19 @@ def grade(row: dict) -> None:
                    "error_total": round(t - p["total"], 1)}
 
 
-def build(sport: str, games: list[dict], reports, values, today: date, old: dict) -> list[dict]:
+def build(sport: str, games: list[dict], reports, values, today: date, old: dict,
+          prior: dict[str, tuple[float, float]] | None = None, version: int = 0) -> list[dict]:
     rows, days = [], [today.isoformat(), (today + timedelta(days=1)).isoformat()]
     teams = by_team(reports) if reports is not None else {}
     for day in days:
-        form, league = forms(games, day)
+        form, league = forms(games, day, prior)
         for g in (x for x in games if x["date"] == day and x["type"] in (2, 3)):
             row = {k: g[k] for k in ("id", "sport", "date", "time", "state", "done", "home", "away",
                                      "home_name", "away_name", "hs", "as", "mkt_handicap", "mkt_total")}
             prev = old.get(g["id"])
             if g["state"] != "pre":
                 # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
-                for k in ("proy", "bajas", "b2b", "porteros", "mkt_handicap", "mkt_total", "avisos"):
+                for k in ("proy", "bajas", "b2b", "porteros", "version", "mkt_handicap", "mkt_total", "avisos"):
                     if prev and k in prev:
                         row[k] = prev[k]
                 rows.append(row)
@@ -281,13 +305,22 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                     if None in row["porteros"]:
                         avisos.append("portero abridor sin definir")
                 row |= {"proy": export(p, g["mkt_handicap"], g["mkt_total"]), "bajas": {h.name: sh, a.name: sa}, "avisos": avisos,
-                        "b2b": [t.name for t in (h, a) if t.back_to_back]}
+                        "b2b": [t.name for t in (h, a) if t.back_to_back], "version": version}
             rows.append(row)
     return rows
 
 
-def run(out: Path, today: date | None = None) -> dict:
+def model_state(calibration: Path | None, report: Path | None) -> dict:
+    """Version del modelo y su ultimo examen, para mostrarlos en el tablero."""
+    c = json.loads((calibration or Path(__file__).with_name("calibration.json")).read_text(encoding="utf-8"))
+    r = json.loads(report.read_text(encoding="utf-8")) if report and report.exists() else {}
+    return {"version": c["version"], "revisado": c.get("revisado", c["actualizado"]), "cambios": c["historial"][-12:],
+            "pruebas": len(r.get("pruebas", [])), "vigilancia": r.get("vigilancia", [])}
+
+
+def run(out: Path, today: date | None = None, model: dict | None = None) -> dict:
     today = today or datetime.now(LOCAL).date()
+    model = model or model_state(None, None)
     old = json.loads(out.read_text()) if out.exists() else {}
     prev = {r["id"]: r for r in old.get("partidos", []) + old.get("historial", [])}
     fuentes, partidos, finales = {}, [], {}
@@ -316,7 +349,8 @@ def run(out: Path, today: date | None = None) -> dict:
                        today.isoformat() <= g["date"] <= (today + timedelta(days=1)).isoformat()
                        for t in (g["home"], g["away"])}
             values = tryit("nhl valor de jugadores", lambda: nhl_values(season, pending))
-        partidos += build(sport, games, reports, values, today, prev)
+        prior = tryit(f"{sport} temporada anterior", lambda: previous_season(sport, today))
+        partidos += build(sport, games, reports, values, today, prev, prior, model["version"])
 
     historial = []
     for r in prev.values():
@@ -329,7 +363,7 @@ def run(out: Path, today: date | None = None) -> dict:
         if r.get("proy") and r["done"]:
             grade(r)
     data = {"generado": datetime.now(LOCAL).isoformat(timespec="minutes"), "hoy": today.isoformat(),
-            "fuentes": fuentes, "partidos": sorted(partidos, key=lambda r: (r["date"], r["time"])),
+            "modelo": model, "fuentes": fuentes, "partidos": sorted(partidos, key=lambda r: (r["date"], r["time"])),
             "historial": sorted(historial, key=lambda r: r["date"])[-2000:]}
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     return data
@@ -339,8 +373,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--html", type=Path, help="pagina lista para abrir")
+    ap.add_argument("--mejora", type=Path, help="reporte del ultimo examen del modelo")
     args = ap.parse_args()
-    d = run(args.out)
+    calibration = os.environ.get("SPORTLAB_CALIBRATION")
+    d = run(args.out, model=model_state(Path(calibration) if calibration else None, args.mejora))
     if args.html:
         template = (Path(__file__).parent / "panel.html").read_text(encoding="utf-8")
         args.html.write_text(render(d, template), encoding="utf-8")

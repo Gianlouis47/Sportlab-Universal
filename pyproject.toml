@@ -19,7 +19,7 @@ sportlab = "sportlab.cli:main"
 include = ["sportlab*"]
 
 [tool.setuptools.package-data]
-sportlab = ["panel.html"]
+sportlab = ["panel.html", "calibration.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

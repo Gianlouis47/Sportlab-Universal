@@ -1,32 +1,26 @@
-import json,re,time,urllib.request as u
-from concurrent.futures import ThreadPoolExecutor
-def get(x,k=3):
-    for i in range(k):
-        try: return u.urlopen(u.Request(x,headers={"User-Agent":"Mozilla/5.0 (sportlab)"}),timeout=40).read().decode()
-        except Exception as e: err=e; time.sleep(1+i)
-    raise err
-B="https://site.api.espn.com/apis/site/v2/sports/basketball/nba"
-TE="chi atl orl cha lac ind mia dal sa mem mil okc bkn por phi sac hou lal".split()
-P=[]
-for t in TE:
-    for a in json.loads(get(f"{B}/teams/{t}/roster"))["athletes"]: P.append((t.upper(),a["id"],a["displayName"]))
-def one(p):
-    t,i,n=p; out=[]
-    try: d=json.loads(get(f"https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/{i}/gamelog"))
-    except Exception as e: return ["OUT ERR "+n+" "+str(e)[:60]]
-    for s in d.get("seasonTypes",[]):
-        if "Regular" not in s["displayName"]: continue
-        for c in s["categories"]:
-            if c.get("type")!="event": continue
-            for e in c["events"]:
-                m=d["events"][e["eventId"]]
-                out.append("OUT ROW "+json.dumps([t,n,s["displayName"],m["gameDate"],(m.get("team")or{}).get("abbreviation"),m.get("atVs"),(m.get("opponent")or{}).get("abbreviation"),e["stats"]]))
-    return out or ["OUT SIN "+t+" "+n]
-print("OUT N",len(P))
-with ThreadPoolExecutor(8) as ex:
-    for r in ex.map(one,P): print("\n".join(r))
-h=get("https://www.basketball-reference.com/leagues/NBA_2027.html").replace("<!--","").replace("-->","")
-m=re.search(r'<table[^>]*id="per_game-opponent".*?</table>',h,re.S)
-for row in re.findall(r"<tr[^>]*>(.*?)</tr>",m.group(0),re.S):
-    c={k:re.sub("<[^>]+>","",v).strip() for k,v in re.findall(r'data-stat="(\w+)"[^>]*>(.*?)</t[dh]>',row,re.S)}
-    if c.get("team") and c["team"]!="Team": print("OUT TAB",json.dumps(c))
+import json,re,urllib.request as u
+def get(x,h={}):
+    return u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0',**h}),timeout=30).read().decode('utf8','ignore')
+T='Bulls Hawks Clippers Pacers Magic Hornets Heat Mavericks Bucks Thunder Spurs Grizzlies Nets Blazers 76ers Kings Rockets Lakers'.split()
+try:
+    d=json.loads(get('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries'))
+    for t in d['injuries']:
+        if any(t['displayName'].endswith(x) for x in T):
+            for i in t['injuries']:
+                if i['date']>='2026-12-28T20': print('OUT NBA',t['displayName'],'|',i['athlete']['displayName'],'|',i['status'],'|',i['date'],'|',i.get('shortComment','')[:170])
+except Exception as e: print('OUT err',e)
+try:
+    h=get('https://www.dailyfaceoff.com/starting-goalies/2026-12-29'); j=json.loads(re.search(r'__NEXT_DATA__" type="application/json">(.*?)</script>',h,re.S)[1])
+    for g in j['props']['pageProps']['data']: print('OUT DFO',g['awayTeamName'],'@',g['homeTeamName'],'|',g['awayGoalieName'],g['awayNewsStrengthName'],g['awayNewsCreatedAt'],'|',g['homeGoalieName'],g['homeNewsStrengthName'],g['homeNewsCreatedAt'])
+except Exception as e: print('OUT err dfo',repr(e))
+try:
+    d=json.loads(get('https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=20261229'))
+    for e in d['events']:
+        for c in e['competitions'][0]['competitors']: print('OUT ESPN',e['shortName'],c['team']['abbreviation'],[(p['athlete']['displayName'],p.get('status',{}).get('name')) for p in c.get('probables',[])])
+except Exception as e: print('OUT err nhl',repr(e))
+try:
+    d=json.loads(get('https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/injuries'))
+    for t in d['injuries']:
+        for i in t['injuries']:
+            if i['date']>='2026-12-29T04': print('OUT NHL',t['displayName'],'|',i['athlete']['displayName'],i['athlete'].get('position',{}).get('abbreviation'),'|',i['status'],'|',i['date'],'|',i.get('shortComment','')[:140])
+except Exception as e: print('OUT err',e)

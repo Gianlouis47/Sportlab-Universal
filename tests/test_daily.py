@@ -96,3 +96,19 @@ def test_juego_de_estrellas_sin_equipo_se_salta():
                    "competitions": [{"competitors": [lado("home", h), lado("away", {"abbreviation": "BOS"})]}]}
     assert parse_events({"events": [e({"id": "9"})]}, "nba") == []
     assert len(parse_events({"events": [e({"abbreviation": "NY"})]}, "nba")) == 1
+
+
+def test_un_partido_de_hoy_no_se_cuenta_dos_veces(tmp_path, monkeypatch):
+    import json
+    import sportlab.daily as d
+    fin = HOY | {"state": "post", "done": True, "hs": 4, "as": 3}
+    monkeypatch.setattr(d, "season_games", lambda sport, today: PASADO + [fin] if sport == "nhl" else [])
+    monkeypatch.setattr(d, "fetch", lambda sport: [])
+    monkeypatch.setattr(d, "nhl_values", lambda season, teams: ({}, {}, {}))
+    out = tmp_path / "panel.json"
+    row = {"id": "x", "sport": "nhl", "date": "2026-12-28", "proy": {"gana_local": 0.6, "total": 6.0}}
+    out.write_text(json.dumps({"partidos": [row]}))
+    for _ in range(2):
+        r = d.run(out, date(2026, 12, 28))
+        assert r["historial"] == [] and r["partidos"][0]["nota"]["acerto"] is True
+    assert [x["id"] for x in d.run(out, date(2026, 12, 29))["historial"]] == ["x"]

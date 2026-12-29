@@ -357,7 +357,8 @@ def run(out: Path, today: date | None = None, model: dict | None = None) -> dict
         if r.get("proy") and r["id"] in finales and r["date"] < today.isoformat():
             r |= {k: finales[r["id"]][k] for k in ("hs", "as", "state", "done")}
             grade(r)
-        if r.get("nota"):
+        # Los de hoy ya van en `partidos`: aqui solo los de dias anteriores, para no contarlos dos veces.
+        if r.get("nota") and r["date"] < today.isoformat():
             historial.append(r)
     for r in partidos:
         if r.get("proy") and r["done"]:

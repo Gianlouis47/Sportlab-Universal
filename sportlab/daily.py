@@ -66,8 +66,8 @@ def parse_events(payload: dict, sport: str) -> list[dict]:
     for e in payload.get("events") or []:
         c = e["competitions"][0]
         side = {t["homeAway"]: t for t in c["competitors"]}
-        if set(side) != {"home", "away"}:
-            continue
+        if set(side) != {"home", "away"} or not all(t["team"].get("abbreviation") for t in side.values()):
+            continue    # Juego de Estrellas y cruces por definir: no hay equipo que proyectar
         odds = next((o for o in c.get("odds") or [] if o), {})
         start = datetime.fromisoformat(e["date"].replace("Z", "+00:00")).astimezone(LOCAL)
         games.append({
@@ -315,7 +315,7 @@ def model_state(calibration: Path | None, report: Path | None) -> dict:
     c = json.loads((calibration or Path(__file__).with_name("calibration.json")).read_text(encoding="utf-8"))
     r = json.loads(report.read_text(encoding="utf-8")) if report and report.exists() else {}
     return {"version": c["version"], "revisado": c.get("revisado", c["actualizado"]), "cambios": c["historial"][-12:],
-            "pruebas": len(r.get("pruebas", [])), "vigilancia": r.get("vigilancia", [])}
+            "pruebas": len(r.get("pruebas", [])), "vigilancia": r.get("vigilancia", []), "avisos": r.get("avisos", [])}
 
 
 def run(out: Path, today: date | None = None, model: dict | None = None) -> dict:

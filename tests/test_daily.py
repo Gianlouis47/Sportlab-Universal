@@ -87,3 +87,12 @@ def test_portero_abridor_mueve_al_rival_y_no_se_cuenta_doble():
     baja = InjuryReport("Malo", "A", "G", "Out")
     assert rival("Bueno", [baja])["proy"]["visita"] == rival("Bueno")["proy"]["visita"]
     assert "portero abridor sin definir" in rival(None)["avisos"]
+
+
+def test_juego_de_estrellas_sin_equipo_se_salta():
+    from sportlab.daily import parse_events
+    lado = lambda s, t: {"homeAway": s, "team": t, "score": "1"}
+    e = lambda h: {"id": "1", "date": "2026-02-15T22:00Z", "season": {"type": 2}, "status": {"type": {"state": "post"}},
+                   "competitions": [{"competitors": [lado("home", h), lado("away", {"abbreviation": "BOS"})]}]}
+    assert parse_events({"events": [e({"id": "9"})]}, "nba") == []
+    assert len(parse_events({"events": [e({"abbreviation": "NY"})]}, "nba")) == 1

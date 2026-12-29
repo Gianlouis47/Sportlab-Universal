@@ -32,6 +32,7 @@ from sportlab.projection import SportCalibration, TeamForm, load_calibration, nh
 SEASONS = 3
 RESAMPLES = 2000
 CONFIDENCE = 0.99
+MIN_CASES = 200
 STEPS = {  # parametro: (paso, minimo, maximo); el paso de los "x" es relativo
     "nba": {"shrink_games": ("x", 1.25, 3, 60), "carry": ("+", 0.1, 0, 0.8), "home_advantage": ("+", 0.25, 0, 5),
             "back_to_back": ("+", 0.5, 0, 5), "margin_sd": ("x", 1.03, 9, 20), "total_sd": ("x", 1.03, 12, 28)},
@@ -153,7 +154,7 @@ def run(current: Path | None, seasons_for, graded: list[dict], today: date) -> t
     for sport, c in list(calibration.items()):
         try:
             data = cases(sport, seasons_for(sport))
-            if len(data) < 200:
+            if len(data) < MIN_CASES:
                 raise ValueError(f"solo {len(data)} partidos")
         except Exception as e:  # una fuente caida no cambia nada: se conserva lo que hay
             notes.append(f"{sport}: no se probo ({type(e).__name__} {e})"[:160])

@@ -18,6 +18,9 @@ from dataclasses import dataclass
 from math import exp, lgamma, log
 from statistics import mean
 
+from sportlab.mercado import fair
+
+HOUSE_WEIGHT = 0.8   # 220 lineas del 28-dic-2026: lo mejor fue entre 80 % y 90 % de casa
 RATE_HALF_LIFE = 99  # juegos; la produccion por minuto casi no cambia en la temporada
 
 
@@ -112,3 +115,18 @@ def prob_over(projection: float, market: str, line: float) -> float:
     over = sum(x for j, x in enumerate(pmf) if j > line)
     under = sum(x for j, x in enumerate(pmf) if j < line)
     return over / (over + under)
+
+
+def house_mean(market: str, line: float, over_odds: int, under_odds: int) -> float:
+    """Media que reproduce el precio de la casa sin su margen."""
+    target = fair(over_odds, under_odds)
+    low, high = 0.05, line * 2.5 + 4
+    for _ in range(40):
+        mid = (low + high) / 2
+        low, high = (mid, high) if prob_over(mid, market, line) < target else (low, mid)
+    return (low + high) / 2
+
+
+def blended_mean(model: float | None, house: float) -> float:
+    """Mezcla con la casa. Sin modelo confiable (sin juegos o recien vuelto) queda la casa sola."""
+    return house if model is None else HOUSE_WEIGHT * house + (1 - HOUSE_WEIGHT) * model

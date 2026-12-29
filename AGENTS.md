@@ -122,6 +122,8 @@ Las lineas y precios de equipos y jugadores salen de appuesta.do (`sportlab/line
 
 Medido el 29-dic-2026 en 2,982 partidos de NHL y NBA con precio de cierre: la linea de la casa falla menos que el modelo solo. Cuando el modelo discrepa 3 puntos o mas en NBA, acierta 50.9 % en handicap y 48.7 % en total: no alcanza para el 52.4 % que pide -110. Por eso `sportlab/mercado.py` mezcla los dos (NHL 80 % casa, NBA 90 %) y el tablero guarda aparte `modelo_solo` para volver a medirlo. Una discrepancia con la casa no se presenta como ventaja.
 
+Jugadores: la media es 80 % casa y 20 % modelo (`props.blended_mean`); si el jugador lleva mas de 14 dias sin jugar o tiene menos de 8 juegos, queda la casa sola. Antes de recomendar una alternativa se cuenta cuantas veces la paso en sus ultimos 10 juegos y se exige 8: el 29-dic-2026 la mejor por calculo solo habia pasado 6. Si la probabilidad propia y la del precio se separan mas de 13 puntos en una escalera, es un error de lectura, no una ventaja. Las lineas se leen con `tools/leer_jugadores.js`.
+
 # Reglas por deporte y mercado (octubre y noviembre de 2026)
 
 Se incorporaron del PR #9 y siguen vigentes con tres precisiones:

@@ -1,5 +1,6 @@
 import pytest
-from sportlab.props import MARKETS, Allowed, PlayerGame, prob_over, project_player
+from sportlab.mercado import fair
+from sportlab.props import Allowed, blended_mean, house_mean, MARKETS, PlayerGame, prob_over, project_player
 
 MEDIO = Allowed(112, 44, 26, 13)
 LIGA = {"X": MEDIO, "CIERRA_ARO": Allowed(100, 44, 30, 13), "SUELTA": Allowed(124, 44, 22, 13)}
@@ -32,3 +33,14 @@ def test_sin_datos_del_rival_no_proyecta():
 def test_probabilidad_baja_cuando_sube_la_linea(market):
     p = [prob_over(20, market, x) for x in (15.5, 20.5, 25.5)]
     assert 1 > p[0] > p[1] > p[2] > 0
+
+
+@pytest.mark.parametrize("market", MARKETS)
+def test_la_media_de_la_casa_devuelve_su_propio_precio(market):
+    casa = house_mean(market, 6.5, -150, 120)
+    assert prob_over(casa, market, 6.5) == pytest.approx(fair(-150, 120), abs=1e-4)
+
+
+def test_la_mezcla_pesa_mas_a_la_casa_y_sin_modelo_queda_ella_sola():
+    assert blended_mean(30, 20) == pytest.approx(22)
+    assert blended_mean(None, 20) == 20

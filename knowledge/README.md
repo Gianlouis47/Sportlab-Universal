@@ -12,7 +12,7 @@ Good GitHub candidates:
 - model cards/version notes
 - legacy SQL/functions for audit or migration
 
-Keep in Neon:
+Keep in Supabase:
 - live/frequently changing event data
 - large historical stat tables
 - lineups/injuries/odds snapshots

@@ -14,11 +14,12 @@ A screenshot is only a discovery input. If a ticket shows one pitcher prop, Spor
 
 ## Source of truth
 
-### Neon SportLab — dynamic/structured data
-Project: small-leaf-72827293
-Database: sportlab
+### Supabase SportLab — dynamic/structured data (única base activa desde el 28-dic-2026)
+Project: xuebtkafypivqygyqgcv
 
-Use Neon for events, teams, athletes, live/current snapshots, odds/lines, simulations, results, postmortems, calibration tables and active learned rules.
+Use Supabase for events, teams, athletes, live/current snapshots, odds/lines, simulations, results, postmortems, calibration tables and active learned rules.
+
+Neon (`small-leaf-72827293`, base `sportlab`) queda como archivo de solo lectura: conserva datos anteriores a noviembre de 2026, no recibe escrituras nuevas y no se borra sin autorización del dueño.
 
 ### GitHub — code + durable knowledge
 Use this repository for model code, simulation engines, weights/configuration, tests, mappings, research notes, methodology, small reference datasets, calibration reports and archived legacy assets.
@@ -27,7 +28,7 @@ Do not store API keys, database passwords, authentication tokens, personal data 
 
 ## Mandatory player-first modeling foundation
 
-- **Fundamento primordial universal:** [proyección desde el jugador hacia unidades, equipo, matchup y probabilidad](knowledge/universal/player_first_projection_foundation.md) (regla activa en Neon `universal_player_first_projection_foundation`).
+- **Fundamento primordial universal:** [proyección desde el jugador hacia unidades, equipo, matchup y probabilidad](knowledge/universal/player_first_projection_foundation.md) (la copia de este repositorio es la vigente).
 
 ## Design rules
 

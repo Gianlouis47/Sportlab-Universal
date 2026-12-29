@@ -2,7 +2,7 @@
 
 ## Fundamento primordial obligatorio: proyección desde el jugador
 
-**Antes de cualquier proyección o simulación de cualquier deporte**, aplicar [la regla universal de jugadores, unidades y matchup](knowledge/universal/player_first_projection_foundation.md), que también está activa en Neon `core.framework_rules` con clave `universal_player_first_projection_foundation`.
+**Antes de cualquier proyección o simulación de cualquier deporte**, aplicar [la regla universal de jugadores, unidades y matchup](knowledge/universal/player_first_projection_foundation.md), cuya copia vigente es la de este repositorio.
 
 Jerarquía: **jugadores disponibles → participación y unidades → equipo → enfrentamiento específico contra el rival → proyección → simulación → probabilidad → decisión**. Los ratings individuales 1.0–10.0 con decimales son descriptivos; no son porcentajes ni sustituyen estadísticas. Estimar participación, titulares/suplentes, ataque/defensa, forma y duelos; integrar sin duplicar el baseline colectivo y sin inventar pesos. Nunca afirmar que un motor implementa o valida esta capa si todavía no lo hace. Prioridad primordial para MLB, NBA, NFL, NHL, fútbol, tenis y demás deportes.
 
@@ -12,7 +12,7 @@ Do not recreate SportLab from scratch. Reuse and extend this repository.
 GOAL -> DATA -> ANALYSIS -> SIMULATION -> CONTRADICTION -> RECHECK -> VALIDATION -> DECISION -> RESULT -> POSTMORTEM
 
 ## Data hierarchy
-current confirmed data > recent Neon > historical auxiliary data > old baseline
+current confirmed data > recent Supabase > historical auxiliary data > old baseline
 
 Preserve as-of cutoffs. Never treat NULL as zero. Tag critical inputs as CONFIRMED / PROJECTED / UNAVAILABLE.
 
@@ -100,7 +100,7 @@ marcadores se trunca en 16 goles y deja fuera 6.2e-08 de masa: está medido y
 con test, en vez de aparecer como misterio la próxima vez.
 
 ## Repository vs database
-Neon is the source of truth for dynamic structured records. GitHub is the source of truth for code, model definitions, tests, durable methodology, small reference datasets, mappings, research notes and archived legacy assets.
+Supabase (`xuebtkafypivqygyqgcv`) is the source of truth for dynamic structured records and the only database that receives writes. Neon (`small-leaf-72827293`) is a read-only archive of data prior to November 2026. GitHub is the source of truth for code, model definitions, tests, durable methodology, small reference datasets, mappings, research notes and archived legacy assets.
 
 Never commit secrets or credentials. Never use certainty language.
 

@@ -1,3 +1,4 @@
+"""Lectura del archivo historico de Neon. La base activa es Supabase: no escribir aqui."""
 from __future__ import annotations
 import json, os
 from contextlib import contextmanager

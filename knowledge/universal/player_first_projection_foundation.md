@@ -2,7 +2,7 @@
 
 **Estado:** regla metodológica ACTIVA y OBLIGATORIA; implementación y calibración pendientes por motor/deporte.  
 **Establecida:** 2026-11-05.  
-**Fuente de configuración viva:** Neon `sportlab.core.framework_rules`, clave `universal_player_first_projection_foundation`, versión 1.
+**Fuente vigente:** este archivo. La fila de Neon `core.framework_rules` (versión 1) es histórica.
 
 ## Principio irrenunciable
 
@@ -50,7 +50,7 @@ El modelo analiza primero la realidad deportiva; las cuotas se consultan únicam
 
 ## Integración actual sin migraciones de esquema
 
-Reutilizar `core.athletes`, `core.player_event_production`, `core.lineup_snapshots`, `core.form_strength_snapshots`, `core.form_matchup_snapshots` y `core.simulation_runs`. Extender contratos y motores sólo cuando haya una necesidad comprobada; mantener evidencia actual en Neon y metodología/código en GitHub.
+Estas tablas viven en el archivo de Neon; al necesitarlas se crean en Supabase. Reutilizar su diseño: `core.athletes`, `core.player_event_production`, `core.lineup_snapshots`, `core.form_strength_snapshots`, `core.form_matchup_snapshots` y `core.simulation_runs`. Extender contratos y motores sólo cuando haya una necesidad comprobada; mantener evidencia actual en Supabase y metodología/código en GitHub.
 
 **Compatibilidad:** el método ofensiva/defensa de la libreta, L5/L10/L20/L30, H2H y proyecciones de equipo permanecen como baselines, controles y evidencia complementaria. La nueva regla establece el orden de construcción, no elimina los métodos ya probados.
 

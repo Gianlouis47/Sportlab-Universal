@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "actualizado": "2026-12-28",
+ "revisado": "2026-12-28",
+ "deportes": {
+  "nba": {
+   "shrink_games": 15,
+   "home_advantage": 1.92,
+   "back_to_back": 2.0,
+   "margin_sd": 14.4,
+   "total_sd": 18.5,
+   "carry": 0.0
+  },
+  "nfl": {
+   "shrink_games": 4,
+   "home_advantage": 2.0,
+   "back_to_back": 0.0,
+   "margin_sd": 12.6,
+   "total_sd": 13.9,
+   "carry": 0.0
+  },
+  "nhl": {
+   "shrink_games": 40,
+   "home_advantage": 0.0,
+   "back_to_back": 0.42,
+   "carry": 0.1,
+   "late_tie": 0.235,
+   "empty_net_one": 0.138,
+   "empty_net_two": 0.393,
+   "late_goals": 0.19
+  }
+ },
+ "historial": [
+  {
+   "deporte": "nhl",
+   "parametro": "carry",
+   "de": 0.0,
+   "a": 0.1,
+   "confianza": 0.999,
+   "cambio": -0.00138,
+   "temporadas": {
+    "2024": -0.00127,
+    "2025": -0.00118,
+    "2026": -0.00215
+   },
+   "pasa": true,
+   "entra": true,
+   "partidos": 2738,
+   "fecha": "2026-12-28"
+  }
+ ]
+}

@@ -1,0 +1,338 @@
+{
+ "fecha": "2026-12-28",
+ "version": 2,
+ "pruebas": [
+  {
+   "deporte": "nfl",
+   "parametro": "shrink_games",
+   "de": 4,
+   "a": 5.0,
+   "confianza": 0.85,
+   "cambio": -0.00177,
+   "temporadas": {
+    "2024": -0.00135,
+    "2025": -0.00282,
+    "2026": -0.001
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 538
+  },
+  {
+   "deporte": "nfl",
+   "parametro": "shrink_games",
+   "de": 4,
+   "a": 3.2,
+   "confianza": 0.0,
+   "cambio": 0.00324,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 538
+  },
+  {
+   "deporte": "nfl",
+   "parametro": "carry",
+   "de": 0.0,
+   "a": 0.1,
+   "confianza": 0.905,
+   "cambio": -0.00151,
+   "temporadas": {
+    "2024": -0.00194,
+    "2025": 0.00028,
+    "2026": -0.00314
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 538
+  },
+  {
+   "deporte": "nfl",
+   "parametro": "home_advantage",
+   "de": 2.0,
+   "a": 2.25,
+   "confianza": 0.0,
+   "cambio": 0.00043,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 538
+  },
+  {
+   "deporte": "nfl",
+   "parametro": "home_advantage",
+   "de": 2.0,
+   "a": 1.75,
+   "confianza": 0.525,
+   "cambio": -3e-05,
+   "temporadas": {
+    "2024": 0.00044,
+    "2025": -0.00034,
+    "2026": -0.00023
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 538
+  },
+  {
+   "deporte": "nfl",
+   "parametro": "margin_sd",
+   "de": 12.6,
+   "a": 12.978,
+   "confianza": 0.0,
+   "cambio": 0.00049,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 538
+  },
+  {
+   "deporte": "nfl",
+   "parametro": "margin_sd",
+   "de": 12.6,
+   "a": 12.233,
+   "confianza": 0.0,
+   "cambio": 0.00128,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 538
+  },
+  {
+   "deporte": "nfl",
+   "parametro": "total_sd",
+   "de": 13.9,
+   "a": 14.317,
+   "confianza": 0.0,
+   "cambio": 0.0016,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 538
+  },
+  {
+   "deporte": "nfl",
+   "parametro": "total_sd",
+   "de": 13.9,
+   "a": 13.4951,
+   "confianza": 0.0,
+   "cambio": 0.0001,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 538
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "shrink_games",
+   "de": 40,
+   "a": 50.0,
+   "confianza": 0.7405,
+   "cambio": -0.00026,
+   "temporadas": {
+    "2024": -0.00048,
+    "2025": -0.0003,
+    "2026": 0.00041
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "shrink_games",
+   "de": 40,
+   "a": 32.0,
+   "confianza": 0.0,
+   "cambio": 0.00076,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "carry",
+   "de": 0.0,
+   "a": 0.1,
+   "confianza": 0.999,
+   "cambio": -0.00138,
+   "temporadas": {
+    "2024": -0.00127,
+    "2025": -0.00118,
+    "2026": -0.00215
+   },
+   "pasa": true,
+   "entra": true,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "home_advantage",
+   "de": 0.0,
+   "a": 0.1,
+   "confianza": 0.9945,
+   "cambio": -0.0019,
+   "temporadas": {
+    "2024": -0.00422,
+    "2025": -0.00044,
+    "2026": 0.00028
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "home_advantage",
+   "de": 0.0,
+   "a": -0.1,
+   "confianza": 0.0,
+   "cambio": 0.00355,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "back_to_back",
+   "de": 0.42,
+   "a": 0.52,
+   "confianza": 0.0,
+   "cambio": 0.00019,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "back_to_back",
+   "de": 0.42,
+   "a": 0.32,
+   "confianza": 0.0,
+   "cambio": 0.00016,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "late_tie",
+   "de": 0.235,
+   "a": 0.265,
+   "confianza": 0.0,
+   "cambio": 0.0007,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "late_tie",
+   "de": 0.235,
+   "a": 0.205,
+   "confianza": 0.9995,
+   "cambio": -0.00059,
+   "temporadas": {
+    "2024": -0.00076,
+    "2025": -0.00043,
+    "2026": -0.00055
+   },
+   "pasa": true,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "empty_net_one",
+   "de": 0.138,
+   "a": 0.168,
+   "confianza": 0.7715,
+   "cambio": -0.0004,
+   "temporadas": {
+    "2024": -0.00195,
+    "2025": 0.00074,
+    "2026": 0.00066
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "empty_net_one",
+   "de": 0.138,
+   "a": 0.108,
+   "confianza": 0.0,
+   "cambio": 0.00112,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "empty_net_two",
+   "de": 0.393,
+   "a": 0.443,
+   "confianza": 0.0,
+   "cambio": 0.00178,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "empty_net_two",
+   "de": 0.393,
+   "a": 0.343,
+   "confianza": 0.756,
+   "cambio": -0.00046,
+   "temporadas": {
+    "2024": -0.00195,
+    "2025": 0.0008,
+    "2026": 0.00011
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "late_goals",
+   "de": 0.19,
+   "a": 0.22,
+   "confianza": 0.728,
+   "cambio": -0.00025,
+   "temporadas": {
+    "2024": -0.00077,
+    "2025": 0.00014,
+    "2026": 5e-05
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "late_goals",
+   "de": 0.19,
+   "a": 0.16,
+   "confianza": 0.0,
+   "cambio": 0.00084,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  }
+ ],
+ "avisos": [
+  "nba: no se probo (KeyError 'abbreviation')"
+ ],
+ "vigilancia": []
+}

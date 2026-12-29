@@ -1,5 +1,6 @@
+"""Lectura del archivo historico de Neon. La base activa es Supabase: no escribir aqui."""
 from __future__ import annotations
-import json, os
+import os
 from contextlib import contextmanager
 
 try:
@@ -41,16 +42,3 @@ def pitcher_vs_opponent(pitcher_name: str, opponent_team_code: str, as_of_date: 
     with connect() as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute(sql,(pitcher_name,opponent_team_code,as_of_date))
         return cur.fetchone()
-
-def save_simulation(event_id: int, simulations: int, seed: int, inputs: dict, outputs: dict, contradictions: list[str]) -> int:
-    sql = """
-    INSERT INTO core.simulation_runs
-      (event_id, model_config_id, runs, provisional, inputs, outputs, contradiction_notes, status)
-    VALUES (%s,NULL,%s,FALSE,%s::jsonb,%s::jsonb,%s::jsonb,'completed_mc_verified')
-    RETURNING id
-    """
-    with connect() as conn, conn.cursor() as cur:
-        cur.execute(sql,(event_id,simulations,json.dumps({**inputs,"seed":seed,"actually_executed":True}),json.dumps(outputs),json.dumps(contradictions)))
-        sim_id = int(cur.fetchone()[0])
-        conn.commit()
-        return sim_id

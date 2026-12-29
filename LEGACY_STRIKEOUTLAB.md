@@ -7,6 +7,6 @@ They are retained temporarily because they contain useful tested strikeout/calib
 Rules:
 - no new universal features should be added there;
 - migrate useful logic into sportlab/ with tests;
-- Neon SportLab is the primary dynamic database;
-- Supabase StrikeoutLab is historical/auxiliary only;
+- Supabase SportLab is the only active dynamic database; its `public` tables come from StrikeoutLab;
+- Neon is a read-only archive;
 - once migrated and validated, legacy files may be archived or removed in a later cleanup commit.

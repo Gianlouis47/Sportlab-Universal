@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+from typing import NamedTuple
 from sportlab.types import TeamProfile
 
 def _band(total_n: float, total_prev: float, n: int, prev_n: int) -> float:
@@ -26,7 +28,13 @@ def non_overlapping_recent_bands(team: TeamProfile) -> dict[str, tuple[float, fl
         return {"last5": (team.l5.offense, team.l5.defense_allowed)}
     return {"season": (team.season_offense, team.season_defense_allowed)}
 
-def recent_blend(team: TeamProfile, weights: dict[str, float] | None = None) -> tuple[float, float]:
+class RecentBlend(NamedTuple):
+    """Ataque y defensa mezclados por ventanas recientes."""
+    offense: float
+    defense: float
+
+
+def recent_blend(team: TeamProfile, weights: dict[str, float] | None = None) -> RecentBlend:
     bands = non_overlapping_recent_bands(team)
     default = {"last10": 0.50, "previous10": 0.30, "third10": 0.20, "last5": 1.0, "season": 1.0}
     weights = weights or default
@@ -36,4 +44,4 @@ def recent_blend(team: TeamProfile, weights: dict[str, float] | None = None) -> 
         raise ValueError("recent weights sum to zero")
     offense = sum(off * w for _, off, _, w in raw) / total_w
     defense = sum(defn * w for _, _, defn, w in raw) / total_w
-    return offense, defense
+    return RecentBlend(offense, defense)

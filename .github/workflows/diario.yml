@@ -1,0 +1,37 @@
+name: analisis-diario
+on:
+  schedule:
+    - cron: '23 11 * * *'   # 7:23 a. m. hora dominicana
+    - cron: '23 20 * * *'   # 4:23 p. m.: bajas de ultima hora
+  workflow_dispatch:
+  push:
+    paths: ['sportlab/daily.py', 'sportlab/panel.html', 'sportlab/projection.py', 'sportlab/calibration.json', '.github/workflows/diario.yml']
+permissions:
+  contents: write
+concurrency: analisis-diario
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e .
+      - name: Traer el panel anterior
+        run: |
+          git fetch origin panel && git show origin/panel:panel.json > /tmp/panel.json || echo "primera corrida"
+          [ -s /tmp/panel.json ] || rm -f /tmp/panel.json
+      - name: Usar la version del modelo que paso el ultimo examen
+        run: |
+          mkdir -p /tmp/m
+          if git fetch origin modelo && git show FETCH_HEAD:calibration.json > /tmp/m/calibration.json; then
+            git show FETCH_HEAD:mejora.json > /tmp/m/mejora.json || true
+            echo "SPORTLAB_CALIBRATION=/tmp/m/calibration.json" >> "$GITHUB_ENV"
+          fi
+      - run: python -m sportlab.daily --out /tmp/panel.json --html /tmp/panel.html --mejora /tmp/m/mejora.json
+      - name: Guardar en la rama panel (solo el dato mas reciente)
+        run: |
+          mkdir /tmp/r && cp /tmp/panel.json /tmp/panel.html /tmp/r && cd /tmp/r && git init -q -b panel && git add .
+          git -c user.name=sportlab -c user.email=noreply@github.com commit -qm "panel $(date -u +%FT%RZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" panel

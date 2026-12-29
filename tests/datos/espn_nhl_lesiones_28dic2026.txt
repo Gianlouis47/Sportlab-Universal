@@ -1,0 +1,24 @@
+NHL Injuries
+Team Injuries
+Anaheim Ducks
+Edmonton Oilers
+Washington Capitals
+Anaheim Ducks
+NAME	POS	EST. RETURN DATE	STATUS	COMMENT
+Ville Husso	G	Dec 29	Day-To-Day	
+Troy Terry	RW	Jan 3	Out	
+Edmonton Oilers
+NAME	POS	EST. RETURN DATE	STATUS	COMMENT
+Shakir Mukhamadullin	D	Dec 28	Day-To-Day	
+Trent Frederic	C	Jan 2	Injured Reserve	Dec 17: Frederic (undisclosed) was put on injured reserve Thursday.
+Frederik Andersen	G	Jan 30	Injured Reserve	Dec 16: Andersen (knee) has begun working on the ice and taking shots from straight-on angles, Janson Duench of The Athletic reports Wednesday.
+Zach Hyman	LW	Jan 2	Injured Reserve	
+Filip Hallander	C	Jan 17	Injured Reserve	Nov 28: Hallander (knee) was placed on injured reserve Saturday, according to the NHL media site.
+Washington Capitals
+NAME	POS	EST. RETURN DATE	STATUS	COMMENT
+Matt Roy	D	Dec 28	Day-To-Day	Dec 28: Roy (undisclosed) will be a game-time decision against Edmonton on Monday, according to Sammi Silber of The District Standard.
+Jordan Kyrou	RW	Dec 30	Out	Dec 28: Kyrou (upper body) will miss Monday's game against Edmonton, per Sammi Silber of The District Standard.
+Boone Jenner	C	Jan 12	Injured Reserve	
+Data Provided by Rotowire
+Terms of Use
+Privacy Policy

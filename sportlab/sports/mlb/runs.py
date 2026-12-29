@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+from typing import NamedTuple
 from statistics import mean
 from sportlab.models.recent_form import recent_blend
 from sportlab.types import H2HProfile, PitcherProfile, TeamProfile
@@ -11,7 +13,14 @@ def pitcher_run_factor(pitcher: PitcherProfile, league_era: float = 4.25) -> flo
     era = _available_mean([pitcher.season_era, pitcher.recent_era, pitcher.opponent_era], league_era)
     return min(1.35, max(0.70, era / league_era))
 
-def project_expected_runs(away: TeamProfile, home: TeamProfile, away_pitcher: PitcherProfile, home_pitcher: PitcherProfile, h2h: H2HProfile | None = None) -> tuple[float, float, list[str]]:
+class ExpectedRuns(NamedTuple):
+    """Carreras esperadas de cada lado, con las notas del calculo."""
+    away: float
+    home: float
+    notes: list[str]
+
+
+def project_expected_runs(away: TeamProfile, home: TeamProfile, away_pitcher: PitcherProfile, home_pitcher: PitcherProfile, h2h: H2HProfile | None = None) -> ExpectedRuns:
     away_recent_off, away_recent_def = recent_blend(away)
     home_recent_off, home_recent_def = recent_blend(home)
     away_season = (away.season_offense + home.season_defense_allowed) / 2
@@ -41,4 +50,4 @@ def project_expected_runs(away: TeamProfile, home: TeamProfile, away_pitcher: Pi
         contradictions.append(f"{home.code}: recent offense materially differs from season baseline")
     if h2h and h2h.games < 5:
         contradictions.append("H2H sample is small and receives reduced weight")
-    return max(0.35, away_mu), max(0.35, home_mu), contradictions
+    return ExpectedRuns(max(0.35, away_mu), max(0.35, home_mu), contradictions)

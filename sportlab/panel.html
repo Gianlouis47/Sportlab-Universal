@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SportLab — Juegos del día</title>
+<meta name="claude:search" content="SportLab: proyecciones de NHL, NBA y NFL de hoy y de mañana, con totales, hándicaps y bajas">
+<style>
+:root{--bg:#f3f5f8;--panel:#fff;--soft:#eaeef3;--line:#d5dce5;--ink:#121a26;--dim:#526073;--acc:#b34f00;--accbg:#fdeedd;--warn:#8a5a00;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#080b11;--panel:#0f141d;--soft:#18202c;--line:#263140;--ink:#e8edf5;--dim:#94a2b5;--acc:#ff9a45;--accbg:#2c1d10;--warn:#e5b85c;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#080b11;--panel:#0f141d;--soft:#18202c;--line:#263140;--ink:#e8edf5;--dim:#94a2b5;--acc:#ff9a45;--accbg:#2c1d10;--warn:#e5b85c;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px 16px 48px;font-variant-numeric:tabular-nums}
+main,header{max-width:1120px;margin:0 auto}
+h1{font-size:24px;letter-spacing:-.02em}h2{font-size:17px;margin:26px 0 10px}h3{font-size:16px}
+.dim{color:var(--dim);font-size:13px}.warn{color:var(--warn);font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+button{font:600 14px/1 inherit;font-family:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:11px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.top{display:flex;justify-content:space-between;gap:10px}
+.team{display:grid;grid-template-columns:1fr auto 52px;gap:10px;align-items:baseline;padding:5px 0}
+.team b{font-size:20px}.team.fav span:first-child{font-weight:650}.team .p{text-align:right;color:var(--dim)}.team.fav .p{color:var(--acc);font-weight:650}
+.tot{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}.tot b{font-size:20px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+th{font-size:12px;font-weight:500;color:var(--dim);text-align:right;padding:4px 8px}td{text-align:right;padding:6px 8px;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}tr.main td{background:var(--soft)}td.hi{color:var(--acc);font-weight:650}
+details{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}summary{cursor:pointer;font-size:13px;color:var(--dim)}
+details ul{padding-left:18px;margin-top:6px;font-size:13px}
+.sim{margin-top:10px}.sim button{padding:9px 12px;font-size:13px}.sim output{display:block;margin-top:8px;font-weight:650}
+.sim svg{width:100%;height:56px;display:block}.sim polyline{fill:none;stroke:var(--acc);stroke-width:2;vector-effect:non-scaling-stroke}.sim line{stroke:var(--line);vector-effect:non-scaling-stroke}
+.empty{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+footer{max-width:1120px;margin:28px auto 0}
+</style>
+</head>
+<body>
+<header><h1>SportLab — Juegos del día</h1><p class="dim" id="gen"></p><p class="warn" id="fu"></p>
+<nav id="dias" aria-label="Día"></nav><nav id="ligas" aria-label="Liga" style="margin-top:8px"></nav></header>
+<main id="m"></main>
+<footer class="dim"><p>Las probabilidades son estimaciones y fallan en la proporción que indican. Las líneas alternativas son de referencia: confirma que la casa las ofrezca. En NHL, acertar el ganador o la línea 6.5 apenas supera a lanzar una moneda.</p></footer>
+<script id="d" type="application/json">__DATOS__</script>
+<script>
+const D=JSON.parse(document.getElementById('d').textContent),$=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=x=>(100*x).toFixed(0)+'%',sg=x=>x>0?'+'+x:x===0?'PK':String(x);
+const day=s=>new Date(s+'T12:00').toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long'});
+const hora=t=>{const[h,m]=t.split(':');return (h%12||12)+':'+m+(h<12?' a. m.':' p. m.')};
+const dias=[...new Set(D.partidos.map(p=>p.date))];let S={dia:dias.includes(D.hoy)?D.hoy:dias[0]||'res',liga:'todas'};
+const N={nhl:'NHL',nba:'NBA',nfl:'NFL'};
+$('gen').textContent='Análisis del '+day(D.generado.slice(0,10))+', '+hora(D.generado.slice(11,16))+' (hora dominicana)';
+const mal=Object.entries(D.fuentes).filter(f=>f[1]!=='ok').map(f=>f[0]);$('fu').textContent=mal.length?'No se pudo leer: '+mal.join(', '):'';
+function baja(t,l){return l.length?`<p class="dim" style="margin-top:8px">${esc(t)}</p><ul>${l.map(b=>`<li>${esc(b.jugador)} (${esc(b.pos)}), ${esc(b.estado)}${b.descontada?'':' · sin descontar'}</li>`).join('')}</ul>`:''}
+function card(g){const p=g.proy,fin=g.state!=='pre'?`<span>${g.done?'Final':'En juego'} ${g.as}–${g.hs}</span>`:'';
+ let h=`<article class="card"><div class="top dim"><span>${hora(g.time)}</span>${fin}</div>`;
+ const row=(n,v,w)=>`<div class="team ${p&&w>=.5?'fav':''}"><span>${esc(n)}</span>${p?`<b>${v.toFixed(g.sport==='nhl'?2:1)}</b><span class="p">${pc(w)}</span>`:''}</div>`;
+ h+=row(g.away_name,p?.visita,1-(p?.gana_local))+row(g.home_name,p?.local,p?.gana_local);
+ if(p){h+=`<div class="tot"><span>Total proyectado</span><b>${p.total.toFixed(g.sport==='nhl'?2:1)}</b></div>
+ <table><thead><tr><th>Total</th><th>Más de</th><th>Menos de</th></tr></thead><tbody>${p.totales.map(t=>`<tr class="${t[0]===p.principal?'main':''}"><td>${t[0]}</td><td class="${t[1]>=.7?'hi':''}">${pc(t[1])}</td><td class="${t[2]>=.7?'hi':''}">${pc(t[2])}</td></tr>`).join('')}</tbody></table>
+ <table><thead><tr><th>Hándicap</th><th>Probabilidad</th></tr></thead><tbody>${p.handicaps.map(t=>`<tr><td>${esc(t[0])} ${sg(t[1])}</td><td class="${t[2]>=.7?'hi':''}">${pc(t[2])}</td></tr>`).join('')}</tbody></table>`;
+ if(g.porteros?.some(Boolean))h+=`<p class="dim" style="margin-top:8px">Porteros probables: ${g.porteros.slice().reverse().map(x=>esc(x||'sin definir')).join(' y ')}</p>`;
+ const b=Object.entries(g.bajas||{}),n=b.reduce((a,x)=>a+x[1].length,0);
+ if(g.b2b?.length)h+=`<p class="dim" style="margin-top:8px">Juega dos días seguidos: ${esc(g.b2b.join(' y '))}</p>`;
+ if(n)h+=`<details><summary>${n} ${n===1?'baja o duda':'bajas y dudas'}</summary>${b.map(x=>baja(...x)).join('')}</details>`;
+ h+=`<div class="sim"><button data-sim="${esc(g.id)}">Simular una corrida</button><output></output></div>`}
+ for(const a of g.avisos||[])h+=`<p class="warn" style="margin-top:8px">${esc(a[0].toUpperCase()+a.slice(1))}</p>`;
+ return h+'</article>'}
+const PN={shrink_games:'peso del promedio de la liga',carry:'memoria de la temporada pasada',home_advantage:'ventaja de local',back_to_back:'cansancio por dos juegos seguidos',margin_sd:'variación del margen',total_sd:'variación del total',late_tie:'empates al final',empty_net_one:'red vacía con ventaja de 1',empty_net_two:'red vacía con ventaja de 2',late_goals:'goles del final'};
+function modelo(){const m=D.modelo;if(!m)return '';
+ const v=m.vigilancia.map(x=>`<li>${N[x.deporte]}: esperaba ${x.esperados} aciertos de ${x.partidos} y hubo ${x.aciertos}${x.alerta?' · se está desviando':''}</li>`).join('');
+ return `<h2>El modelo se revisa solo</h2><p class="dim">Versión ${m.version}. Último examen: ${day(m.revisado)}${m.pruebas?`, con ${m.pruebas} ajustes probados`:''}. Un ajuste entra solo si mejora en varias temporadas.</p>${v?`<ul style="padding-left:18px;margin-top:8px">${v}</ul>`:''}${(m.avisos||[]).map(a=>`<p class="warn">${esc(a)}</p>`).join('')}${m.cambios.length?`<table><thead><tr><th>Cambio que entró</th><th>Antes</th><th>Ahora</th></tr></thead><tbody>${m.cambios.slice().reverse().map(c=>`<tr><td>${N[c.deporte]}: ${esc(PN[c.parametro]||c.parametro)}<br><span class="dim">${c.fecha.slice(8)}/${c.fecha.slice(5,7)}</span></td><td>${c.de}</td><td>${c.a}</td></tr>`).join('')}</tbody></table>`:''}`}
+function res(){const r=[...D.historial,...D.partidos.filter(p=>p.nota)].filter(x=>S.liga==='todas'||x.sport===S.liga).reverse(),v=r.filter(x=>x.nota.acerto!==null);
+ if(!r.length)return '<p class="empty" style="margin-top:24px">Todavía no hay partidos calificados. Cada pronóstico queda guardado antes del juego y aparece aquí con su resultado al terminar.</p>';
+ const ok=v.filter(x=>x.nota.acerto).length,esp=v.reduce((a,x)=>a+x.nota.prob,0);
+ return `<h2>Ganador: ${ok} aciertos de ${v.length}</h2><p class="dim">El modelo esperaba ${esp.toFixed(1)}.</p><table><thead><tr><th>Partido</th><th>Total proyectado</th><th>Final</th><th>Ganador</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.away)} @ ${esc(x.home)}<br><span class="dim">${x.date.slice(8)}/${x.date.slice(5,7)}</span></td><td>${x.proy.total.toFixed(1)}</td><td>${x.as}–${x.hs}</td><td>${x.nota.acerto===null?'Empate':x.nota.acerto?'Acertó':'Falló'}</td></tr>`).join('')}</tbody></table>`}
+function nav(id,k,o){$(id).innerHTML=o.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')}
+function draw(){nav('dias','dia',[...dias.map(d=>[d,(d===D.hoy?'Hoy, ':'Mañana, ')+day(d).split(', ').pop()]),['res','Resultados']]);
+ nav('ligas','liga',[['todas','Todas'],...Object.entries(N)]);
+ if(S.dia==='res')return $('m').innerHTML=res()+modelo();
+ const g=D.partidos.filter(p=>p.date===S.dia&&(S.liga==='todas'||p.sport===S.liga));
+ $('m').innerHTML=Object.keys(N).map(k=>{const l=g.filter(x=>x.sport===k);return l.length?`<h2>${N[k]} <span class="dim">${l.length} ${l.length===1?'juego':'juegos'}</span></h2><div class="grid">${l.map(card).join('')}</div>`:''}).join('')||'<p class="empty" style="margin-top:24px">No hay juegos de esta liga ese día.</p>'}
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+function path(g){const p=g.proy,n=60;
+ if(g.sport==='nhl'){let a=0,h=0;const o=[[0,0]];for(let i=0;i<n;i++){if(Math.random()<1-Math.exp(-p.visita/n))a++;if(Math.random()<1-Math.exp(-p.local/n))h++;o.push([a,h])}return o}
+ const m=p.local-p.visita+gauss()*p.sd_margen,t=Math.max(Math.abs(m),p.total+gauss()*p.sd_total),F=[Math.round((t-m)/2),Math.round((t+m)/2)];
+ const c=F.map(f=>Array.from({length:f},()=>Math.random()*n));
+ return Array.from({length:n+1},(_,i)=>i===n?F:c.map(x=>x.filter(v=>v<=i).length))}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.k){S[b.dataset.k]=b.dataset.v;return draw()}
+ const g=D.partidos.find(p=>p.id===b.dataset.sim);if(!g)return;const o=b.nextElementSibling,P=path(g),M=Math.max(3,...P.map(x=>Math.abs(x[1]-x[0])));let i=matchMedia('(prefers-reduced-motion:reduce)').matches?60:0;b.disabled=true;
+ (function f(){const s=P[i];o.innerHTML=`${esc(g.away)} ${s[0]} – ${s[1]} ${esc(g.home)}${i===60?(g.sport==='nhl'&&s[0]===s[1]?' · empate, va a prórroga':' · final de esta corrida'):''}<svg viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="60" y1="20" y2="20"/><polyline points="${P.slice(0,i+1).map((x,j)=>j+','+(20-18*(x[1]-x[0])/M)).join(' ')}"/></svg>`;if(i++<60)setTimeout(f,60);else b.disabled=false})()});
+draw();
+</script>
+</body>
+</html>

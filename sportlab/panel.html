@@ -49,14 +49,16 @@ const hora=t=>{const[h,m]=t.split(':');return (h%12||12)+':'+m+(h<12?' a. m.':' 
 const dias=[...new Set(D.partidos.map(p=>p.date))];let S={dia:dias.includes(D.hoy)?D.hoy:dias[0]||'res',liga:'todas'};
 const N={nhl:'NHL',nba:'NBA',nfl:'NFL'};
 $('gen').textContent='Análisis del '+day(D.generado.slice(0,10))+', '+hora(D.generado.slice(11,16))+' (hora dominicana)';
-const mal=Object.entries(D.fuentes).filter(f=>f[1]!=='ok').map(f=>f[0]);$('fu').textContent=mal.length?'No se pudo leer: '+mal.join(', '):'';
+const L=D.lineas;$('gen').textContent+=L?.juegos?`. Líneas de appuesta.do leídas a las ${hora(L.leido.slice(11,16))} en ${L.juegos} ${L.juegos===1?'juego':'juegos'}`:'. Líneas de ESPN: hoy no se ha leído appuesta.do';
+const mal=Object.entries(D.fuentes).filter(f=>f[1]!=='ok'&&!f[1].startsWith('sin lectura')).map(f=>f[0]);$('fu').textContent=mal.length?'No se pudo leer: '+mal.join(', '):'';
 function baja(t,l){return l.length?`<p class="dim" style="margin-top:8px">${esc(t)}</p><ul>${l.map(b=>`<li>${esc(b.jugador)} (${esc(b.pos)}), ${esc(b.estado)}${b.descontada?'':' · sin descontar'}</li>`).join('')}</ul>`:''}
+function casa(q){const o=q.filter(x=>x.prob>=.5).sort((a,b)=>b.ventaja-a.ventaja);return `<table><thead><tr><th>En appuesta.do</th><th>Precio</th><th>Modelo</th><th>Pide</th></tr></thead><tbody>${o.slice(0,6).map(x=>`<tr><td>${esc(x.jugada)}${x.mercado==='total sin prórroga'?' <span class="dim">sin prórroga</span>':''}</td><td>${sg(x.precio)}</td><td class="${x.ventaja>=.03?'hi':''}">${pc(x.prob)}</td><td>${pc(x.pide)}</td></tr>`).join('')}</tbody></table>`}
 function card(g){const p=g.proy,fin=g.state!=='pre'?`<span>${g.done?'Final':'En juego'} ${g.as}–${g.hs}</span>`:'';
  let h=`<article class="card"><div class="top dim"><span>${hora(g.time)}</span>${fin}</div>`;
  const row=(n,v,w)=>`<div class="team ${p&&w>=.5?'fav':''}"><span>${esc(n)}</span>${p?`<b>${v.toFixed(g.sport==='nhl'?2:1)}</b><span class="p">${pc(w)}</span>`:''}</div>`;
  h+=row(g.away_name,p?.visita,1-(p?.gana_local))+row(g.home_name,p?.local,p?.gana_local);
- if(p){h+=`<div class="tot"><span>Total proyectado</span><b>${p.total.toFixed(g.sport==='nhl'?2:1)}</b></div>
- <table><thead><tr><th>Total</th><th>Más de</th><th>Menos de</th></tr></thead><tbody>${p.totales.map(t=>`<tr class="${t[0]===p.principal?'main':''}"><td>${t[0]}</td><td class="${t[1]>=.7?'hi':''}">${pc(t[1])}</td><td class="${t[2]>=.7?'hi':''}">${pc(t[2])}</td></tr>`).join('')}</tbody></table>
+ if(p){const Q=g.casa;h+=`<div class="tot"><span>Total proyectado</span><b>${p.total.toFixed(g.sport==='nhl'?2:1)}</b></div>
+ ${Q?.length?casa(Q):''}<table><thead><tr><th>Total</th><th>Más de</th><th>Menos de</th></tr></thead><tbody>${p.totales.map(t=>`<tr class="${t[0]===p.principal?'main':''}"><td>${t[0]}</td><td class="${t[1]>=.7?'hi':''}">${pc(t[1])}</td><td class="${t[2]>=.7?'hi':''}">${pc(t[2])}</td></tr>`).join('')}</tbody></table>
  <table><thead><tr><th>Hándicap</th><th>Probabilidad</th></tr></thead><tbody>${p.handicaps.map(t=>`<tr><td>${esc(t[0])} ${sg(t[1])}</td><td class="${t[2]>=.7?'hi':''}">${pc(t[2])}</td></tr>`).join('')}</tbody></table>`;
  if(g.porteros?.some(Boolean))h+=`<p class="dim" style="margin-top:8px">Porteros probables: ${g.porteros.slice().reverse().map(x=>esc(x||'sin definir')).join(' y ')}</p>`;
  const b=Object.entries(g.bajas||{}),n=b.reduce((a,x)=>a+x[1].length,0);

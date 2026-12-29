@@ -1,0 +1,65 @@
+from datetime import date
+
+import pytest
+from sportlab import lineas
+from sportlab.projection import TeamForm, project
+from tests.test_daily import HOY, PASADO
+from sportlab.daily import build
+
+JUEGO = {"sport": "nhl", "date": "2026-12-28", "away": "B", "home": "A", "ganador": {"A": -130, "B": 110},
+         "totales": [[5.5, -150, 125], [6.5, 100, -120], [7.5, 190, -240]],
+         "totales_reglamento": [[5.5, -125, 100]],
+         "handicaps": [["A", 1.5, -260], ["A", 2.5, -600], ["B", 1.5, -210], ["A", -1.5, 180]]}
+
+
+def proy():
+    f = lambda t: TeamForm(t, 30, 93, 93)
+    return project("nhl", f("A"), f("B"), 3.1, absences={"A": [], "B": []})
+
+
+def test_lo_que_pide_cada_precio():
+    assert lineas.needed(-130) == pytest.approx(0.5652, abs=1e-4)
+    assert lineas.needed(150) == pytest.approx(0.4)
+
+
+def test_una_captura_buena_pasa():
+    assert lineas.problems(JUEGO) == []
+    assert lineas.main_total(JUEGO) == 6.5
+
+
+@pytest.mark.parametrize("cambio", [
+    {"totales": [[5.5, -150, 125], [6.5, -400, 300]]},          # el mas no puede encarecerse al subir la linea
+    {"totales": [[65, 100, -120]]},                            # punto decimal perdido
+    {"totales": [[6.5, 10, -120]]},                            # digito perdido
+    {"totales": [[6.5, 300, 300]]},      # los dos lados pagan demasiado
+    {"handicaps": [["C", 1.5, -200]]},                         # equipo que no juega
+    {"handicaps": [["A", 1.5, -600], ["A", 2.5, -260]]},       # precios cruzados
+    {"ganador": {"A": -130, "X": 110}},
+])
+def test_un_error_de_copia_no_entra(cambio):
+    assert lineas.problems(JUEGO | cambio)
+
+
+def test_lineas_de_otro_dia_no_se_usan():
+    ok, avisos = lineas.index({"leido": "2026-12-27T16:00-04:00", "juegos": [JUEGO]}, "2026-12-28")
+    assert ok == {} and "no se usan" in avisos[0]
+
+
+def test_la_prorroga_solo_mueve_las_lineas_que_siguen_a_un_total_par():
+    p = proy()      # solo hay prorroga si el partido va empatado: total par, y suma un gol
+    assert p.regulation_over(6.5) < p.over(6.5)
+    assert p.regulation_over(5.5) == pytest.approx(p.over(5.5))
+    assert p.regulation_over(5.5) + p.regulation_under(5.5) == pytest.approx(1)
+
+
+def test_cada_linea_trae_modelo_y_precio_y_la_que_no_se_vio_no_aparece():
+    r = {x["jugada"]: x for x in lineas.evaluate(proy(), JUEGO | {"totales": [[6.5, None, -120]]})}
+    assert "más 6.5" not in r and "menos 6.5" in r
+    assert r["A +1.5"]["prob"] < r["A +2.5"]["prob"]
+    assert r["A +2.5"]["ventaja"] == pytest.approx(r["A +2.5"]["prob"] - lineas.needed(-600), abs=1e-3)
+
+
+def test_el_tablero_usa_las_lineas_de_la_casa():
+    book, _ = lineas.index({"leido": "2026-12-28T16:00-04:00", "juegos": [JUEGO]}, "2026-12-28")
+    r = build("nhl", PASADO + [HOY], [], ({}, {}, {}), date(2026, 12, 28), {}, book=book)[0]
+    assert r["mkt_total"] == 6.5 and len(r["casa"]) == 14

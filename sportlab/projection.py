@@ -123,7 +123,8 @@ NHL_MAX_GOALS = 15
 
 
 @lru_cache(maxsize=512)
-def nhl_final_scores(home: float, away: float, c: SportCalibration) -> dict[tuple[int, int], float]:
+def nhl_final_scores(home: float, away: float, c: SportCalibration,
+                     regulation: bool = False) -> dict[tuple[int, int], float]:
     """Probabilidad de cada marcador final, con red vacia, empate tardio y prorroga.
 
     Medido en 1,595 partidos: con Poisson puro el +2.5 decia 84.7 % y ocurria 80.6 %.
@@ -141,6 +142,8 @@ def nhl_final_scores(home: float, away: float, c: SportCalibration) -> dict[tupl
         final[h, a] = final.get((h, a), 0.0) + p
 
     def tie(goals_each: int, p: float) -> None:     # la prorroga vale un gol, mitad y mitad
+        if regulation:
+            return add(goals_each, goals_each, p)
         add(goals_each + 1, goals_each, p / 2)
         add(goals_each, goals_each + 1, p / 2)
 
@@ -190,6 +193,19 @@ class Projection:
         return sum(p for (h, a), p in nhl_final_scores(
             self.home_score, self.away_score, self.calibration).items()
                    if predicate(h, a))
+
+    def _regulation(self, predicate) -> float:
+        if self.sport != "nhl":
+            raise ValueError("el total sin prorroga solo se modela en NHL")
+        return sum(p for (h, a), p in nhl_final_scores(
+            self.home_score, self.away_score, self.calibration, True).items() if predicate(h + a))
+
+    def regulation_over(self, line: float) -> float:
+        """P(mas) en los 60 minutos: la escalera "Total" de appuesta.do no cuenta la prorroga."""
+        return self._regulation(lambda t: t > line)
+
+    def regulation_under(self, line: float) -> float:
+        return self._regulation(lambda t: t < line)
 
     def covers(self, team: str, handicap: float) -> float:
         """P(el equipo cubre su propio handicap). Con 0 es ganar el partido."""

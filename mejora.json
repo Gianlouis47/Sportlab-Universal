@@ -1,7 +1,159 @@
 {
  "fecha": "2026-12-28",
- "version": 2,
+ "version": 3,
  "pruebas": [
+  {
+   "deporte": "nba",
+   "parametro": "shrink_games",
+   "de": 15,
+   "a": 18.75,
+   "confianza": 0.0,
+   "cambio": 0.00337,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2472
+  },
+  {
+   "deporte": "nba",
+   "parametro": "shrink_games",
+   "de": 15,
+   "a": 12.0,
+   "confianza": 0.9965,
+   "cambio": -0.00188,
+   "temporadas": {
+    "2024": -0.00317,
+    "2025": -0.00245,
+    "2026": 0.00439
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 2472
+  },
+  {
+   "deporte": "nba",
+   "parametro": "carry",
+   "de": 0.0,
+   "a": 0.1,
+   "confianza": 1.0,
+   "cambio": -0.00198,
+   "temporadas": {
+    "2024": -0.00179,
+    "2025": -0.00241,
+    "2026": -0.00114
+   },
+   "pasa": true,
+   "entra": true,
+   "partidos": 2472
+  },
+  {
+   "deporte": "nba",
+   "parametro": "home_advantage",
+   "de": 1.92,
+   "a": 2.17,
+   "confianza": 0.0,
+   "cambio": 0.00068,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2472
+  },
+  {
+   "deporte": "nba",
+   "parametro": "home_advantage",
+   "de": 1.92,
+   "a": 1.67,
+   "confianza": 0.8475,
+   "cambio": -0.00038,
+   "temporadas": {
+    "2024": -0.00026,
+    "2025": -0.00033,
+    "2026": -0.00099
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 2472
+  },
+  {
+   "deporte": "nba",
+   "parametro": "back_to_back",
+   "de": 2.0,
+   "a": 2.5,
+   "confianza": 0.7245,
+   "cambio": -0.00023,
+   "temporadas": {
+    "2024": -0.00081,
+    "2025": 0.00032,
+    "2026": -7e-05
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 2472
+  },
+  {
+   "deporte": "nba",
+   "parametro": "back_to_back",
+   "de": 2.0,
+   "a": 1.5,
+   "confianza": 0.0,
+   "cambio": 0.00053,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2472
+  },
+  {
+   "deporte": "nba",
+   "parametro": "margin_sd",
+   "de": 14.4,
+   "a": 14.832,
+   "confianza": 0.0,
+   "cambio": 0.00045,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2472
+  },
+  {
+   "deporte": "nba",
+   "parametro": "margin_sd",
+   "de": 14.4,
+   "a": 13.9806,
+   "confianza": 0.0,
+   "cambio": 0.00132,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2472
+  },
+  {
+   "deporte": "nba",
+   "parametro": "total_sd",
+   "de": 18.5,
+   "a": 19.055,
+   "confianza": 0.5095,
+   "cambio": -1e-05,
+   "temporadas": {
+    "2024": 0.00107,
+    "2025": -0.0015,
+    "2026": 0.00137
+   },
+   "pasa": false,
+   "entra": false,
+   "partidos": 2472
+  },
+  {
+   "deporte": "nba",
+   "parametro": "total_sd",
+   "de": 18.5,
+   "a": 17.9612,
+   "confianza": 0.0,
+   "cambio": 0.00181,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2472
+  },
   {
    "deporte": "nfl",
    "parametro": "shrink_games",
@@ -127,12 +279,12 @@
    "parametro": "shrink_games",
    "de": 40,
    "a": 50.0,
-   "confianza": 0.7405,
-   "cambio": -0.00026,
+   "confianza": 0.904,
+   "cambio": -0.00054,
    "temporadas": {
-    "2024": -0.00048,
-    "2025": -0.0003,
-    "2026": 0.00041
+    "2024": -0.00078,
+    "2025": -0.0005,
+    "2026": -3e-05
    },
    "pasa": false,
    "entra": false,
@@ -144,7 +296,7 @@
    "de": 40,
    "a": 32.0,
    "confianza": 0.0,
-   "cambio": 0.00076,
+   "cambio": 0.00102,
    "temporadas": {},
    "pasa": false,
    "entra": false,
@@ -153,14 +305,14 @@
   {
    "deporte": "nhl",
    "parametro": "carry",
-   "de": 0.0,
-   "a": 0.1,
-   "confianza": 0.999,
-   "cambio": -0.00138,
+   "de": 0.1,
+   "a": 0.2,
+   "confianza": 0.9925,
+   "cambio": -0.00097,
    "temporadas": {
-    "2024": -0.00127,
-    "2025": -0.00118,
-    "2026": -0.00215
+    "2024": -0.00082,
+    "2025": -0.00084,
+    "2026": -0.00169
    },
    "pasa": true,
    "entra": true,
@@ -168,15 +320,27 @@
   },
   {
    "deporte": "nhl",
+   "parametro": "carry",
+   "de": 0.1,
+   "a": 0,
+   "confianza": 0.0,
+   "cambio": 0.00138,
+   "temporadas": {},
+   "pasa": false,
+   "entra": false,
+   "partidos": 2738
+  },
+  {
+   "deporte": "nhl",
    "parametro": "home_advantage",
    "de": 0.0,
    "a": 0.1,
-   "confianza": 0.9945,
-   "cambio": -0.0019,
+   "confianza": 0.995,
+   "cambio": -0.00191,
    "temporadas": {
-    "2024": -0.00422,
+    "2024": -0.00424,
     "2025": -0.00044,
-    "2026": 0.00028
+    "2026": 0.00029
    },
    "pasa": false,
    "entra": false,
@@ -188,7 +352,7 @@
    "de": 0.0,
    "a": -0.1,
    "confianza": 0.0,
-   "cambio": 0.00355,
+   "cambio": 0.00356,
    "temporadas": {},
    "pasa": false,
    "entra": false,
@@ -200,7 +364,7 @@
    "de": 0.42,
    "a": 0.52,
    "confianza": 0.0,
-   "cambio": 0.00019,
+   "cambio": 0.00018,
    "temporadas": {},
    "pasa": false,
    "entra": false,
@@ -212,7 +376,7 @@
    "de": 0.42,
    "a": 0.32,
    "confianza": 0.0,
-   "cambio": 0.00016,
+   "cambio": 0.00017,
    "temporadas": {},
    "pasa": false,
    "entra": false,
@@ -224,7 +388,7 @@
    "de": 0.235,
    "a": 0.265,
    "confianza": 0.0,
-   "cambio": 0.0007,
+   "cambio": 0.00069,
    "temporadas": {},
    "pasa": false,
    "entra": false,
@@ -236,10 +400,10 @@
    "de": 0.235,
    "a": 0.205,
    "confianza": 0.9995,
-   "cambio": -0.00059,
+   "cambio": -0.00058,
    "temporadas": {
     "2024": -0.00076,
-    "2025": -0.00043,
+    "2025": -0.00042,
     "2026": -0.00055
    },
    "pasa": true,
@@ -252,11 +416,11 @@
    "de": 0.138,
    "a": 0.168,
    "confianza": 0.7715,
-   "cambio": -0.0004,
+   "cambio": -0.00039,
    "temporadas": {
     "2024": -0.00195,
     "2025": 0.00074,
-    "2026": 0.00066
+    "2026": 0.00067
    },
    "pasa": false,
    "entra": false,
@@ -280,7 +444,7 @@
    "de": 0.393,
    "a": 0.443,
    "confianza": 0.0,
-   "cambio": 0.00178,
+   "cambio": 0.00179,
    "temporadas": {},
    "pasa": false,
    "entra": false,
@@ -291,12 +455,12 @@
    "parametro": "empty_net_two",
    "de": 0.393,
    "a": 0.343,
-   "confianza": 0.756,
-   "cambio": -0.00046,
+   "confianza": 0.757,
+   "cambio": -0.00047,
    "temporadas": {
     "2024": -0.00195,
     "2025": 0.0008,
-    "2026": 0.00011
+    "2026": 9e-05
    },
    "pasa": false,
    "entra": false,
@@ -307,10 +471,10 @@
    "parametro": "late_goals",
    "de": 0.19,
    "a": 0.22,
-   "confianza": 0.728,
+   "confianza": 0.724,
    "cambio": -0.00025,
    "temporadas": {
-    "2024": -0.00077,
+    "2024": -0.00075,
     "2025": 0.00014,
     "2026": 5e-05
    },
@@ -331,8 +495,15 @@
    "partidos": 2738
   }
  ],
- "avisos": [
-  "nba: no se probo (KeyError 'abbreviation')"
- ],
- "vigilancia": []
+ "avisos": [],
+ "vigilancia": [
+  {
+   "deporte": "nhl",
+   "partidos": 1,
+   "esperados": 0.5,
+   "aciertos": 1,
+   "error_total": 1.0,
+   "alerta": false
+  }
+ ]
 }

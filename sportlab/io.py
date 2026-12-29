@@ -1,19 +1,25 @@
 from __future__ import annotations
 import json
 from pathlib import Path
+
+from sportlab.sports.mlb.matchups import BatterMatchup
 from sportlab.types import H2HProfile, HitterProfile, MLBGameInput, PitcherProfile, TeamProfile, WindowForm
+
 
 def _window(d):
     return WindowForm(**d) if d else None
 
+
 def _team(d):
     x = dict(d)
-    for k in ("l5","l10","l20","l30"):
+    for k in ("l5", "l10", "l20", "l30"):
         x[k] = _window(x.get(k))
     return TeamProfile(**x)
 
+
 def _pitcher(d):
     return PitcherProfile(**d)
+
 
 def load_mlb_game(path: str | Path) -> MLBGameInput:
     d = json.loads(Path(path).read_text())
@@ -36,5 +42,7 @@ def load_mlb_game(path: str | Path) -> MLBGameInput:
         hitters=tuple(HitterProfile(**x) for x in d.get("hitters", [])),
         hitter_hit_lines={int(k): tuple(v) for k, v in d.get("hitter_hit_lines", {}).items()},
         hitter_total_base_lines={int(k): tuple(v) for k, v in d.get("hitter_total_base_lines", {}).items()},
+        away_lineup=tuple(BatterMatchup(**b) for b in d.get("away_lineup", [])),
+        home_lineup=tuple(BatterMatchup(**b) for b in d.get("home_lineup", [])),
         metadata=d.get("metadata",{}),
     )

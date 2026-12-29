@@ -1,17 +1,39 @@
 from __future__ import annotations
+
 import numpy as np
 from sportlab.simulations.monte_carlo import count_distribution, gamma_poisson_counts, hitter_hit_and_bases_counts, hitter_hits_counts, line_probabilities, poisson_counts, strikeout_counts_from_bf
 from sportlab.sports.mlb.hits import expected_team_hits, pooled_hit_dispersion
+from sportlab.sports.mlb.matchups import BatterMatchup, project_lineup_strikeouts
 from sportlab.sports.mlb.runs import project_expected_runs
 from sportlab.sports.mlb.strikeouts import project_pitcher_k_mean
-from sportlab.types import MLBGameInput, SimulationResult
+from sportlab.types import MLBGameInput, PitcherProfile, SimulationResult
 
-MODEL_VERSION = "sportlab_mlb_v1_bf_hitter_optional"
+MODEL_VERSION = "sportlab_mlb_v1_bf_hitter_lineup_optional"
 
-def _simulate_pitcher_ks(rng: np.random.Generator, p, n: int) -> np.ndarray | None:
+
+def _pitcher_k_mean(
+    pitcher: PitcherProfile,
+    opposing_lineup: tuple[BatterMatchup, ...],
+    contradictions: list[str],
+) -> float | None:
+    if pitcher.pitcher_k_rate is None or not opposing_lineup:
+        contradictions.append(
+            f"{pitcher.name}: pitcher K% or opposing lineup unavailable; K projection uses K/9 baseline"
+        )
+        return project_pitcher_k_mean(pitcher)
+    projected_bf = sum(b.expected_pa for b in opposing_lineup)
+    if pitcher.expected_bf is not None and abs(projected_bf - pitcher.expected_bf) > 2:
+        contradictions.append(
+            f"{pitcher.name}: projected lineup PA differs from expected batters faced"
+        )
+    return project_lineup_strikeouts(pitcher.pitcher_k_rate, list(opposing_lineup))
+
+
+def _simulate_pitcher_ks(rng: np.random.Generator, p, lineup: tuple[BatterMatchup, ...], n: int,
+                         contradictions: list[str]) -> np.ndarray | None:
     if p.bf_samples and all(x is not None for x in (p.season_k_rate, p.opponent_k_rate, p.league_k_rate)):
         return strikeout_counts_from_bf(rng, p.bf_samples, p.season_k_rate, p.opponent_k_rate, p.league_k_rate, n)
-    mean = project_pitcher_k_mean(p)
+    mean = _pitcher_k_mean(p, lineup, contradictions)
     return poisson_counts(rng, mean, n) if mean is not None else None
 
 def _simulate_pitcher_hits_allowed(rng: np.random.Generator, p, n: int) -> np.ndarray | None:
@@ -27,6 +49,8 @@ def simulate_mlb_game_draws(game: MLBGameInput, simulations: int = 10_000, seed:
     Pitcher K and hitter hits are sampled independently of run scoring in this
     exploratory model; same-game parlays involving them need that caveat.
     """
+    if simulations <= 0:
+        raise ValueError("simulations must be positive")
     away_mu, home_mu, contradictions = project_expected_runs(game.away, game.home, game.away_pitcher, game.home_pitcher, game.h2h)
     for side, pitcher in (("away", game.away_pitcher), ("home", game.home_pitcher)):
         if pitcher.name == "UNAVAILABLE":
@@ -52,8 +76,8 @@ def simulate_mlb_game_draws(game: MLBGameInput, simulations: int = 10_000, seed:
         away_runs[away_runs == home_runs] += 1
     home_wins = home_runs > away_runs
     totals = away_runs + home_runs
-    away_ks = _simulate_pitcher_ks(rng, game.away_pitcher, simulations)
-    home_ks = _simulate_pitcher_ks(rng, game.home_pitcher, simulations)
+    away_ks = _simulate_pitcher_ks(rng, game.away_pitcher, game.home_lineup, simulations, contradictions)
+    home_ks = _simulate_pitcher_ks(rng, game.home_pitcher, game.away_lineup, simulations, contradictions)
     away_pitcher_hits = _simulate_pitcher_hits_allowed(rng, game.away_pitcher, simulations)
     home_pitcher_hits = _simulate_pitcher_hits_allowed(rng, game.home_pitcher, simulations)
     hit_dispersion = pooled_hit_dispersion(game.away, game.home)

@@ -1,15 +1,17 @@
 from playwright.sync_api import sync_playwright
-import re
+import json
 U="https://www.appuesta.do/sportsbook/prelive?page=championship&championshipIds=3232"
 with sync_playwright() as p:
     b=p.chromium.launch(); g=b.new_page(locale="es-DO",timezone_id="America/Santo_Domingo",viewport={"width":1366,"height":1800})
-    hosts=set(); g.on("response",lambda r:hosts.add((r.url.split("/")[2],r.status)))
-    r=g.goto(U,wait_until="domcontentloaded",timeout=60000); print("OUT status",r.status,g.title())
-    if r.status<400:
-        g.wait_for_timeout(20000)
-        for f in g.frames:
-            try: t=f.evaluate("()=>{const o=[];const w=n=>{if(n.shadowRoot)w(n.shadowRoot);for(const c of n.childNodes){if(c.nodeType===3&&c.textContent.trim()&&!['SCRIPT','STYLE'].includes(n.nodeName))o.push(c.textContent.trim());else if(c.nodeType===1)w(c)}};w(document.documentElement);return o.join(' | ')}")
-            except Exception as e: t="ERR "+str(e)[:100]
-            print("OUT frame",f.url[:120],len(t),t[:3500])
-    else: print("OUT body",g.inner_text("body")[:600])
-    print("OUT hosts",sorted(hosts)[:40]); b.close()
+    def on(r):
+        if "biahosted" in r.url:
+            n=0
+            try: n=len(r.body()) if r.request.resource_type in("xhr","fetch") else -1
+            except Exception: pass
+            print("OUT net",r.status,r.request.resource_type,n,r.url[:260])
+    g.on("response",on); g.on("console",lambda m:m.type=="error" and print("OUT con",m.text[:200]))
+    g.goto(U,wait_until="load",timeout=60000)
+    for i in range(6): g.mouse.wheel(0,300); g.wait_for_timeout(5000)
+    a=g.locator("body").aria_snapshot(); print("OUT aria",len(a),json.dumps(a[:6000],ensure_ascii=False))
+    print("OUT dom",json.dumps(g.evaluate("()=>[...document.querySelectorAll('main *, [id*=alt], [class*=sport], [id*=sport]')].slice(0,60).map(e=>e.tagName+'#'+e.id+'.'+String(e.className).slice(0,40)+(e.shadowRoot?'[shadow]':'')).join(' ')")[:3000]))
+    b.close()

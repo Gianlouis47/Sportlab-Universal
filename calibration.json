@@ -1,5 +1,5 @@
 {
- "version": 4,
+ "version": 5,
  "actualizado": "2026-12-28",
  "revisado": "2026-12-28",
  "deportes": {
@@ -24,7 +24,7 @@
    "home_advantage": 0.0,
    "back_to_back": 0.42,
    "carry": 0.2,
-   "late_tie": 0.205,
+   "late_tie": 0.175,
    "empty_net_one": 0.138,
    "empty_net_two": 0.393,
    "late_goals": 0.19
@@ -110,6 +110,23 @@
     "2024": -0.00076,
     "2025": -0.0004,
     "2026": -0.00054
+   },
+   "pasa": true,
+   "entra": true,
+   "partidos": 2738,
+   "fecha": "2026-12-28"
+  },
+  {
+   "deporte": "nhl",
+   "parametro": "late_tie",
+   "de": 0.205,
+   "a": 0.175,
+   "confianza": 0.993,
+   "cambio": -0.00046,
+   "temporadas": {
+    "2024": -0.00065,
+    "2025": -0.0003,
+    "2026": -0.00043
    },
    "pasa": true,
    "entra": true,

@@ -21,6 +21,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from sportlab import lineas
 from sportlab.ingest.injuries import SPORT_PATHS, InjuryReport, by_team, fetch
 from sportlab.projection import (CALIBRATION, AbsenceImpact, Projection, TeamForm, nba_absence,
                                  nhl_goalie_absence, nhl_skater_absence, nhl_starter, project)
@@ -267,7 +268,8 @@ def grade(row: dict) -> None:
 
 
 def build(sport: str, games: list[dict], reports, values, today: date, old: dict,
-          prior: dict[str, tuple[float, float]] | None = None, version: int = 0) -> list[dict]:
+          prior: dict[str, tuple[float, float]] | None = None, version: int = 0,
+          book: dict[tuple, dict] | None = None) -> list[dict]:
     rows, days = [], [today.isoformat(), (today + timedelta(days=1)).isoformat()]
     teams = by_team(reports) if reports is not None else {}
     for day in days:
@@ -276,9 +278,14 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
             row = {k: g[k] for k in ("id", "sport", "date", "time", "state", "done", "home", "away",
                                      "home_name", "away_name", "hs", "as", "mkt_handicap", "mkt_total")}
             prev = old.get(g["id"])
+            offer = (book or {}).get((sport, day, g["away"], g["home"]))
+            if offer:
+                row["mkt_total"] = g["mkt_total"] = lineas.main_total(offer) or g["mkt_total"]
+                if sport != "nhl":
+                    row["mkt_handicap"] = g["mkt_handicap"] = lineas.main_handicap(offer) or g["mkt_handicap"]
             if g["state"] != "pre":
                 # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
-                for k in ("proy", "bajas", "b2b", "porteros", "version", "mkt_handicap", "mkt_total", "avisos"):
+                for k in ("proy", "bajas", "b2b", "porteros", "version", "casa", "mkt_handicap", "mkt_total", "avisos"):
                     if prev and k in prev:
                         row[k] = prev[k]
                 rows.append(row)
@@ -295,6 +302,8 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                                  g.get("goalies", (None, None))[1])
                 p = project(sport, h, a, league, absences={h.name: ih, a.name: ia},
                             market_handicap=g["mkt_handicap"], prices_observed=g["mkt_total"] is not None)
+                if offer:
+                    row["casa"] = lineas.evaluate(p, offer)
                 avisos = []
                 if p.provenance.model_agrees_with_market is False:
                     avisos.append("se aparta mucho de la casa: revisar antes de usar")
@@ -318,12 +327,14 @@ def model_state(calibration: Path | None, report: Path | None) -> dict:
             "pruebas": len(r.get("pruebas", [])), "vigilancia": r.get("vigilancia", []), "avisos": r.get("avisos", [])}
 
 
-def run(out: Path, today: date | None = None, model: dict | None = None) -> dict:
+def run(out: Path, today: date | None = None, model: dict | None = None, book: dict | None = None) -> dict:
     today = today or datetime.now(LOCAL).date()
     model = model or model_state(None, None)
     old = json.loads(out.read_text()) if out.exists() else {}
     prev = {r["id"]: r for r in old.get("partidos", []) + old.get("historial", [])}
     fuentes, partidos, finales = {}, [], {}
+    offers, notes = lineas.index(book, today.isoformat())
+    fuentes["appuesta.do"] = "; ".join(notes) or ("ok" if offers else "sin lectura de hoy: líneas de ESPN")
     season = today.year + 1 if today.month >= 9 else today.year
 
     def tryit(name, fn):
@@ -350,7 +361,7 @@ def run(out: Path, today: date | None = None, model: dict | None = None) -> dict
                        for t in (g["home"], g["away"])}
             values = tryit("nhl valor de jugadores", lambda: nhl_values(season, pending))
         prior = tryit(f"{sport} temporada anterior", lambda: previous_season(sport, today))
-        partidos += build(sport, games, reports, values, today, prev, prior, model["version"])
+        partidos += build(sport, games, reports, values, today, prev, prior, model["version"], offers)
 
     historial = []
     for r in prev.values():
@@ -364,7 +375,7 @@ def run(out: Path, today: date | None = None, model: dict | None = None) -> dict
         if r.get("proy") and r["done"]:
             grade(r)
     data = {"generado": datetime.now(LOCAL).isoformat(timespec="minutes"), "hoy": today.isoformat(),
-            "modelo": model, "fuentes": fuentes, "partidos": sorted(partidos, key=lambda r: (r["date"], r["time"])),
+            "modelo": model, "lineas": {"juegos": len(offers), "leido": book["leido"] if offers else None}, "fuentes": fuentes, "partidos": sorted(partidos, key=lambda r: (r["date"], r["time"])),
             "historial": sorted(historial, key=lambda r: r["date"])[-2000:]}
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     return data
@@ -375,9 +386,11 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--html", type=Path, help="pagina lista para abrir")
     ap.add_argument("--mejora", type=Path, help="reporte del ultimo examen del modelo")
+    ap.add_argument("--lineas", type=Path, help="lineas de appuesta.do")
     args = ap.parse_args()
+    book = json.loads(args.lineas.read_text(encoding="utf-8")) if args.lineas and args.lineas.exists() else None
     calibration = os.environ.get("SPORTLAB_CALIBRATION")
-    d = run(args.out, model=model_state(Path(calibration) if calibration else None, args.mejora))
+    d = run(args.out, model=model_state(Path(calibration) if calibration else None, args.mejora), book=book)
     if args.html:
         template = (Path(__file__).parent / "panel.html").read_text(encoding="utf-8")
         args.html.write_text(render(d, template), encoding="utf-8")

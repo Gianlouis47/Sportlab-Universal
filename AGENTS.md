@@ -115,6 +115,9 @@ Medido el 28-dic-2026 en NHL (1,595 partidos): el portero abridor mejora; la red
 ## El modelo se examina solo
 `sportlab/evolve.py` corre lunes y jueves (`mejora.yml`): prueba valores vecinos de cada parametro sobre cuatro temporadas y acepta como maximo un cambio por deporte, solo si mejora en 99 % de los remuestreos, en la mayoria de las temporadas y sin empeorar la actual. La version vigente vive en la rama `modelo` con todo su historial; `sportlab/calibration.json` es el punto de partida. No editar parametros a mano ni bajar las puertas para que un cambio entre. Las ideas nuevas (un dato que hoy no se usa) se miden igual antes de programarlas.
 
+## Lineas: appuesta.do es la casa principal
+Las lineas y precios de equipos y jugadores salen de appuesta.do (`sportlab/lineas.py`, rama `lineas`). Su servidor de cuotas rechaza a los centros de datos: se lee desde el navegador del PC del usuario, solo lectura, y no se intenta evadir el rechazo. ESPN es el respaldo cuando no hay lectura del dia y el tablero lo dice. La escalera "Total" de NHL es sin prorroga; "Totales (incl. prorroga y penaltis)" es la comparable con el total del modelo.
+
 # Reglas por deporte y mercado (octubre y noviembre de 2026)
 
 Se incorporaron del PR #9 y siguen vigentes con tres precisiones:

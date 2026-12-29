@@ -8,9 +8,23 @@ GOAL -> DATA -> ANALYSIS -> SIMULATION -> CONTRADICTION -> RECHECK -> VALIDATION
 
 ## Scope
 
-The architecture is sport-agnostic. Current implementation starts with MLB and is designed to add NHL, NBA/WNBA/NCAAB, NFL/NCAAF, soccer, tennis, combat sports and other sports with sufficient data.
+The architecture is sport-agnostic. The active implementation starts with MLB and is designed to add NHL, NBA/WNBA/NCAAB, NFL/NCAAF, soccer, tennis, combat sports and other sports with sufficient data.
 
-A screenshot is only a discovery input. If a ticket shows one pitcher prop, SportLab still evaluates the whole matchup and nearby useful markets when data exists: moneyline, game total, team totals, both starting pitchers, and relevant player props.
+A screenshot is only a discovery input. If a ticket shows one pitcher prop, SportLab still evaluates the whole matchup and nearby useful markets when data exists: moneyline, game total, team totals, both starting pitchers and relevant player props.
+
+## Runtime architecture
+
+Python is the authoritative quantitative engine. New models, simulations and calibration logic belong in `sportlab/`.
+
+The tested TypeScript StrikeoutLab engine and its historical Supabase functions/migrations are preserved under `legacy/strikeoutlab/` for audit and parity migration. They are not the active architecture.
+
+SportLab runs locally in Codex; no Vercel deployment is required.
+
+```bash
+python -m pip install -e '.[dev]'
+pytest -q
+sportlab mlb --input examples/mlb_game.json --sims 10000
+```
 
 ## Source of truth
 
@@ -21,8 +35,13 @@ Use Supabase for events, teams, athletes, live/current snapshots, odds/lines, si
 
 Neon (`small-leaf-72827293`, base `sportlab`) queda como archivo de solo lectura: conserva datos anteriores a noviembre de 2026, no recibe escrituras nuevas y no se borra sin autorización del dueño.
 
+Las tablas de `public` vienen de StrikeoutLab: salidas de lanzadores, ponches por rival y cortes MLB historicos. Ver [`docs/data_sources.md`](docs/data_sources.md) para su procedencia.
+
 ### GitHub — code + durable knowledge
+
 Use this repository for model code, simulation engines, weights/configuration, tests, mappings, research notes, methodology, small reference datasets, calibration reports and archived legacy assets.
+
+MLB durable knowledge lives in `knowledge/mlb/`.
 
 Do not store API keys, database passwords, authentication tokens, personal data or large raw dumps in Git.
 

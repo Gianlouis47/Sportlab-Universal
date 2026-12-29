@@ -2,12 +2,16 @@ from __future__ import annotations
 from dataclasses import dataclass, field, asdict
 from typing import Any
 
+from sportlab.sports.mlb.matchups import BatterMatchup
+
+
 @dataclass(frozen=True)
 class WindowForm:
     games: int
     offense: float
     defense_allowed: float
     win_rate: float | None = None
+
 
 @dataclass(frozen=True)
 class TeamProfile:
@@ -23,6 +27,7 @@ class TeamProfile:
     season_hits_for: float | None = None
     season_hits_allowed: float | None = None
     hit_game_samples: tuple[int, ...] = ()
+
 
 @dataclass(frozen=True)
 class PitcherProfile:
@@ -46,12 +51,15 @@ class PitcherProfile:
     season_hits_allowed_rate: float | None = None  # hits allowed / BF
     opponent_hit_rate: float | None = None  # opposing hitters' hits / PA
     league_hit_rate: float | None = None
+    pitcher_k_rate: float | None = None
+
 
 @dataclass(frozen=True)
 class H2HProfile:
     games: int
     away_runs_per_game: float
     home_runs_per_game: float
+
 
 @dataclass(frozen=True)
 class HitterProfile:
@@ -83,7 +91,10 @@ class MLBGameInput:
     hitters: tuple[HitterProfile, ...] = ()
     hitter_hit_lines: dict[int, tuple[float, ...]] = field(default_factory=dict)
     hitter_total_base_lines: dict[int, tuple[float, ...]] = field(default_factory=dict)
+    away_lineup: tuple[BatterMatchup, ...] = ()
+    home_lineup: tuple[BatterMatchup, ...] = ()
     metadata: dict[str, Any] = field(default_factory=dict)
+
 
 @dataclass
 class SimulationResult:

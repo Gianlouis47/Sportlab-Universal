@@ -1,16 +1,15 @@
-import json,urllib.request as u,time
-P={"nba":"basketball/nba","nhl":"hockey/nhl","nfl":"football/nfl"}
-for sp,path in P.items():
-    for y in(2023,2024,2025,2026):
-        for m in("09","10","11","12","01","02","03","04"):
-            yy=y+(m<"09"); 
-            if f"{yy}{m}">"202612": continue
-            for k in range(3):
-                try:
-                    d=json.loads(u.urlopen(u.Request(f"https://site.api.espn.com/apis/site/v2/sports/{path}/scoreboard?limit=1000&dates={yy}{m}",headers={"User-Agent":"Mozilla/5.0 (sportlab)"}),timeout=60).read());break
-                except Exception as e: d={"events":[]};print("ERR",sp,yy,m,e);time.sleep(3)
-            for e in d["events"]:
-                c=e["competitions"][0];s={t["homeAway"]:t for t in c["competitors"]}
-                if not e["status"]["type"].get("completed") or e["season"]["type"]!=2 or len(s)!=2: continue
-                o=next((x for x in c.get("odds") or [] if x),{})
-                print("ROW",json.dumps([sp,y,e["date"],s["home"]["team"]["abbreviation"],s["away"]["team"]["abbreviation"],int(float(s["home"]["score"])),int(float(s["away"]["score"])),c.get("neutralSite"),o.get("spread"),o.get("overUnder"),e["status"].get("period")]))
+from playwright.sync_api import sync_playwright
+import re
+U="https://www.appuesta.do/sportsbook/prelive?page=championship&championshipIds=3232"
+with sync_playwright() as p:
+    b=p.chromium.launch(); g=b.new_page(locale="es-DO",timezone_id="America/Santo_Domingo",viewport={"width":1366,"height":1800})
+    hosts=set(); g.on("response",lambda r:hosts.add((r.url.split("/")[2],r.status)))
+    r=g.goto(U,wait_until="domcontentloaded",timeout=60000); print("OUT status",r.status,g.title())
+    if r.status<400:
+        g.wait_for_timeout(20000)
+        for f in g.frames:
+            try: t=f.evaluate("()=>{const o=[];const w=n=>{if(n.shadowRoot)w(n.shadowRoot);for(const c of n.childNodes){if(c.nodeType===3&&c.textContent.trim()&&!['SCRIPT','STYLE'].includes(n.nodeName))o.push(c.textContent.trim());else if(c.nodeType===1)w(c)}};w(document.documentElement);return o.join(' | ')}")
+            except Exception as e: t="ERR "+str(e)[:100]
+            print("OUT frame",f.url[:120],len(t),t[:3500])
+    else: print("OUT body",g.inner_text("body")[:600])
+    print("OUT hosts",sorted(hosts)[:40]); b.close()

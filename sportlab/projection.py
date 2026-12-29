@@ -21,11 +21,11 @@ Ese ajuste no esta validado por frecuencia; el resto si.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import erf, sqrt
+from functools import lru_cache
+from math import erf, exp, sqrt
 
 from sportlab.markets.recording import compare_to_market
 from sportlab.provenance import Provenance
-from sportlab.sports.nhl.poisson import regulation_rates, score_matrix
 
 
 @dataclass(frozen=True)
@@ -89,6 +89,70 @@ def nhl_goalie_absence(player: str, team: list[tuple[str, int, int]], league_sav
     return AbsenceImpact(player, 0.0, (save(team) - save(rest)) * shots_per_game)
 
 
+def nhl_starter(player: str, starter: tuple[float, float], team: tuple[float, float],
+                league_save: float = 0.8958, shots_per_game: float = 27.0) -> AbsenceImpact:
+    """Goles de mas (o de menos) que recibe el equipo por el portero que ABRE hoy.
+
+    `starter` y `team` son (tiros, goles). Los tiros de la temporada anterior del
+    portero entran a la mitad. Medido en 1,595 partidos de 2025-26 y 2026-27: baja el
+    error en las dos temporadas (remuestreo: mejora 99.7 % de las veces). Sustituye a
+    `nhl_goalie_absence` cuando se sabe quien abre; usar los dos cuenta doble.
+    """
+    def goals_per_shot(line: tuple[float, float], prior: float) -> float:
+        return (line[1] + prior * (1 - league_save)) / (line[0] + prior)
+    return AbsenceImpact(player, 0.0,
+                         (goals_per_shot(starter, 2500.0) - goals_per_shot(team, 1500.0)) * shots_per_game)
+
+
+# El Poisson solo no sabe que el final del partido es distinto. Fracciones medidas en
+# 1,595 partidos; ajustadas con 2025-26 y probadas en 2026-27, el +2.5 paso de decir
+# 84.7 % a 80.4 % cuando la realidad fue 80.6 %.
+NHL_LATE_TIE = 0.235        # de los que se pierden por 1, cuantos se empatan al final
+NHL_EMPTY_NET_ONE = 0.138   # ventaja de 1 que termina en 2 con la red vacia
+NHL_EMPTY_NET_TWO = 0.393   # ventaja de 2 que termina en 3 con la red vacia
+NHL_LATE_GOALS = 0.19       # goles por equipo que ya aportan esos finales y la prorroga
+NHL_MAX_GOALS = 15
+
+
+@lru_cache(maxsize=256)
+def nhl_final_scores(home: float, away: float) -> dict[tuple[int, int], float]:
+    """Probabilidad de cada marcador final, con red vacia, empate tardio y prorroga."""
+    def goals(rate: float) -> list[float]:
+        rate = max(rate - NHL_LATE_GOALS, 0.5)
+        p = [exp(-rate)]
+        for k in range(1, NHL_MAX_GOALS):
+            p.append(p[-1] * rate / k)
+        return p
+
+    final: dict[tuple[int, int], float] = {}
+
+    def add(h: int, a: int, p: float) -> None:
+        final[h, a] = final.get((h, a), 0.0) + p
+
+    def tie(goals_each: int, p: float) -> None:     # la prorroga vale un gol, mitad y mitad
+        add(goals_each + 1, goals_each, p / 2)
+        add(goals_each, goals_each + 1, p / 2)
+
+    away_goals = goals(away)
+    for h, ph in enumerate(goals(home)):
+        for a, pa in enumerate(away_goals):
+            p, lead = ph * pa, abs(h - a)
+            up = (1, 0) if h > a else (0, 1)
+            if lead == 0:
+                tie(h, p)
+            elif lead == 1:
+                tie(max(h, a), p * NHL_LATE_TIE)
+                add(h + up[0], a + up[1], p * NHL_EMPTY_NET_ONE)
+                add(h, a, p * (1 - NHL_LATE_TIE - NHL_EMPTY_NET_ONE))
+            elif lead == 2:
+                add(h + up[0], a + up[1], p * NHL_EMPTY_NET_TWO)
+                add(h, a, p * (1 - NHL_EMPTY_NET_TWO))
+            else:
+                add(h, a, p)
+    total = sum(final.values())
+    return {score: p / total for score, p in final.items()}
+
+
 def _cdf(z: float) -> float:
     return 0.5 * (1 + erf(z / sqrt(2)))
 
@@ -111,15 +175,8 @@ class Projection:
         return self.home_score + self.away_score
 
     def _hockey(self, predicate) -> float:
-        r = regulation_rates(self.home_score, self.away_score)
-        acc = 0.0
-        for h, row in enumerate(score_matrix(r.home, r.away).cells):
-            for a, p in enumerate(row):
-                if h == a:      # el empate se resuelve por un gol, mitad y mitad
-                    acc += p / 2 * (predicate(h + 1, a) + predicate(h, a + 1))
-                else:
-                    acc += p * predicate(h, a)
-        return acc
+        return sum(p for (h, a), p in nhl_final_scores(self.home_score, self.away_score).items()
+                   if predicate(h, a))
 
     def covers(self, team: str, handicap: float) -> float:
         """P(el equipo cubre su propio handicap). Con 0 es ganar el partido."""

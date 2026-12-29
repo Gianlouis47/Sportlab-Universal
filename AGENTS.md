@@ -106,3 +106,8 @@ Never commit secrets or credentials. Never use certainty language.
 
 ## Rival en props de jugador
 Ninguna proyeccion de jugador se recomienda sin el rival. Usar `sportlab/props.py`, que ajusta por separado puntos, rebotes, asistencias y triples permitidos (`core.team_allowed`); nunca un solo numero de "defensa". Antes de recomendar, revisar tambien el historial del jugador contra ese equipo y decirlo si contradice la jugada: el modulo no lo incluye.
+
+## Todo lo aprendido se mide, se guarda y se usa
+Cada detalle nuevo (portero, casa, descanso, rival, red vacia) pasa por el mismo camino: 1) medirlo ajustando con una temporada y probando en otra; 2) si mejora, entra al motor con su prueba; si empeora, NO entra y se anota igual; 3) una fila en `public.learning_log`; 4) actualizar la constante cuando haya mas partidos. Un detalle que suena logico pero empeora la prueba queda fuera.
+
+Medido el 28-dic-2026 en NHL (1,595 partidos): el portero abridor mejora; la red vacia y el empate tardio corrigen los handicaps; separar el promedio de casa y de visita empeora y la ventaja de local es casi cero (ganan 52 % y 50 %).

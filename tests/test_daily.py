@@ -58,8 +58,8 @@ def test_homonimos_se_separan_por_posicion():
     from sportlab.projection import TeamForm
     sk = {("eliaspettersson", "VAN", False): (27, 7, 18), ("eliaspettersson", "VAN", True): (30, 1, 4)}
     f = TeamForm("VAN", 38, 103, 167)
-    centro = impacts("nhl", f, [InjuryReport("Elias Pettersson", "VAN", "C", "Out")], (sk, {}), "2026-12-28")[0]
-    defensa = impacts("nhl", f, [InjuryReport("Elias Pettersson", "VAN", "D", "Out")], (sk, {}), "2026-12-28")[0]
+    centro = impacts("nhl", f, [InjuryReport("Elias Pettersson", "VAN", "C", "Out")], (sk, {}, {}), "2026-12-28")[0]
+    defensa = impacts("nhl", f, [InjuryReport("Elias Pettersson", "VAN", "D", "Out")], (sk, {}, {}), "2026-12-28")[0]
     assert centro[0].scored < defensa[0].scored < 0
 
 
@@ -72,7 +72,18 @@ def test_signo_del_handicap_sale_del_favorito():
 
 def test_lineas_y_pagina():
     from sportlab.daily import render
-    r = build("nhl", PASADO + [HOY], [], ({}, {}), date(2026, 12, 28), {})[0]
+    r = build("nhl", PASADO + [HOY], [], ({}, {}, {}), date(2026, 12, 28), {})[0]
     for _, mas, menos in r["proy"]["totales"]:
         assert abs(mas + menos - 1) < 1e-3
     assert "\\u003c/script" in render({"x": "</script>"}, "a __DATOS__ b")
+
+
+def test_portero_abridor_mueve_al_rival_y_no_se_cuenta_doble():
+    go = {"A": [("bueno", 900, 70), ("malo", 900, 120)], "B": [("x", 900, 94)]}
+    def rival(portero, bajas=()):
+        juego = HOY | {"goalies": [portero, "X"]}
+        return build("nhl", PASADO + [juego], list(bajas), ({}, go, {}), date(2026, 12, 28), {})[0]
+    assert rival("Bueno")["proy"]["visita"] < rival("Malo")["proy"]["visita"]
+    baja = InjuryReport("Malo", "A", "G", "Out")
+    assert rival("Bueno", [baja])["proy"]["visita"] == rival("Bueno")["proy"]["visita"]
+    assert "portero abridor sin definir" in rival(None)["avisos"]

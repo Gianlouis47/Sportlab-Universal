@@ -58,6 +58,7 @@ function card(g){const p=g.proy,fin=g.state!=='pre'?`<span>${g.done?'Final':'En 
  if(p){h+=`<div class="tot"><span>Total proyectado</span><b>${p.total.toFixed(g.sport==='nhl'?2:1)}</b></div>
  <table><thead><tr><th>Total</th><th>Más de</th><th>Menos de</th></tr></thead><tbody>${p.totales.map(t=>`<tr class="${t[0]===p.principal?'main':''}"><td>${t[0]}</td><td class="${t[1]>=.7?'hi':''}">${pc(t[1])}</td><td class="${t[2]>=.7?'hi':''}">${pc(t[2])}</td></tr>`).join('')}</tbody></table>
  <table><thead><tr><th>Hándicap</th><th>Probabilidad</th></tr></thead><tbody>${p.handicaps.map(t=>`<tr><td>${esc(t[0])} ${sg(t[1])}</td><td class="${t[2]>=.7?'hi':''}">${pc(t[2])}</td></tr>`).join('')}</tbody></table>`;
+ if(g.porteros?.some(Boolean))h+=`<p class="dim" style="margin-top:8px">Porteros probables: ${g.porteros.slice().reverse().map(x=>esc(x||'sin definir')).join(' y ')}</p>`;
  const b=Object.entries(g.bajas||{}),n=b.reduce((a,x)=>a+x[1].length,0);
  if(g.b2b?.length)h+=`<p class="dim" style="margin-top:8px">Juega dos días seguidos: ${esc(g.b2b.join(' y '))}</p>`;
  if(n)h+=`<details><summary>${n} ${n===1?'baja o duda':'bajas y dudas'}</summary>${b.map(x=>baja(...x)).join('')}</details>`;

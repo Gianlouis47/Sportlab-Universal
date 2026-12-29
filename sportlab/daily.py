@@ -22,7 +22,7 @@ from pathlib import Path
 
 from sportlab.ingest.injuries import SPORT_PATHS, InjuryReport, by_team, fetch
 from sportlab.projection import (CALIBRATION, AbsenceImpact, Projection, TeamForm, nba_absence,
-                                 nhl_goalie_absence, nhl_skater_absence, project)
+                                 nhl_goalie_absence, nhl_skater_absence, nhl_starter, project)
 
 LOCAL = timezone(timedelta(hours=-4))       # hora dominicana, sin horario de verano
 MIN_GAMES = {"nba": 10, "nhl": 10, "nfl": 5}  # los mismos minimos de la calibracion
@@ -52,6 +52,14 @@ def home_handicap(odds: dict) -> float | None:
     return odds["spread"] if fav is None else (-1 if fav else 1) * abs(odds["spread"])
 
 
+def probable_goalie(competitor: dict) -> str | None:
+    """Portero que abre segun ESPN. Se usa aunque no este confirmado."""
+    for p in competitor.get("probables") or []:
+        if p.get("name") == "probableStartingGoalie":
+            return (p.get("athlete") or {}).get("displayName")
+    return None
+
+
 def parse_events(payload: dict, sport: str) -> list[dict]:
     games = []
     for e in payload.get("events") or []:
@@ -70,7 +78,8 @@ def parse_events(payload: dict, sport: str) -> list[dict]:
             "away_name": side["away"]["team"].get("displayName", ""),
             "hs": int(float(side["home"].get("score") or 0)), "as": int(float(side["away"].get("score") or 0)),
             "mkt_handicap": home_handicap(odds) if sport != "nhl" else None,
-            "mkt_total": odds.get("overUnder")})
+            "mkt_total": odds.get("overUnder"),
+            "goalies": [probable_goalie(side["home"]), probable_goalie(side["away"])]})
     return games
 
 
@@ -127,7 +136,30 @@ def nba_values(season: int) -> dict[tuple[str, str], tuple]:
 NHL_TEAM = {"LA": "LAK", "NJ": "NJD", "SJ": "SJS", "TB": "TBL", "UTAH": "UTA"}
 
 
-def nhl_values(season: int, teams: set[str]) -> tuple[dict, dict]:
+NHL_TEAMS = ("ANA BOS BUF CGY CAR CHI COL CBJ DAL DET EDM FLA LAK MIN MTL NSH NJD NYI NYR OTT PHI PIT "
+             "SJS SEA STL TBL TOR UTA VAN VGK WSH WPG").split()
+
+
+def nhl_previous_goalies(season: int) -> dict[str, tuple[int, int]]:
+    """(tiros, goles) de la temporada anterior, sumando equipos: el portero pudo cambiar."""
+    out: dict[str, tuple[int, int]] = {}
+    for t in NHL_TEAMS:
+        for p in json.loads(get(NHL_CLUB.format(team=t, s=f"{season - 2}{season - 1}")))["goalies"]:
+            k = key(f"{p['firstName']['default']} {p['lastName']['default']}")
+            shots, goals = out.get(k, (0, 0))
+            out[k] = (shots + p["shotsAgainst"], goals + p["goalsAgainst"])
+    return out
+
+
+def starter_impact(goalie: str, team: list[tuple[str, int, int]],
+                   previous: dict[str, tuple[int, int]]) -> AbsenceImpact:
+    now = next(((s, g) for n, s, g in team if n == key(goalie)), (0, 0))
+    before = previous.get(key(goalie), (0, 0))
+    return nhl_starter(goalie, (now[0] + before[0] / 2, now[1] + before[1] / 2),
+                       (sum(x[1] for x in team), sum(x[2] for x in team)))
+
+
+def nhl_values(season: int, teams: set[str]) -> tuple[dict, dict, dict]:
     """Produccion de cada jugador CON su equipo actual, que es lo que el equipo pierde."""
     sk, go = {}, {}
     for t in sorted(teams):
@@ -137,12 +169,16 @@ def nhl_values(season: int, teams: set[str]) -> tuple[dict, dict]:
             # La posicion separa homonimos: Vancouver tiene dos Elias Pettersson.
             sk[(name(p), t, p["positionCode"] == "D")] = (p["gamesPlayed"], p["goals"], p["assists"])
         go[t] = [(name(p), p["shotsAgainst"], p["goalsAgainst"]) for p in d["goalies"]]
-    return sk, go
+    return sk, go, nhl_previous_goalies(season)
 
 
-def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day: str):
+def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day: str,
+            goalie: str | None = None):
     """Efecto de las bajas y la lista visible, con lo que no se pudo descontar."""
     total, shown = [], []
+    starter = sport == "nhl" and values and goalie and values[1].get(form.name)
+    if starter:
+        total.append(starter_impact(goalie, values[1][form.name], values[2]))
     for r in reports:
         p, imp, known = miss_probability(r, day), None, False
         if sport == "nba" and values:
@@ -151,11 +187,12 @@ def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day
             if v:
                 imp = nba_absence(r.player, *v, form.games, p)
         elif sport == "nhl" and values:
-            sk, go = values
+            sk, go, _ = values
             team = go.get(form.name, [])
             known = True
             if r.position == "G":
-                if any(x[0] == key(r.player) for x in team) and len(team) > 1:
+                # Si se sabe quien abre, su efecto ya incluye que el otro no este.
+                if not starter and any(x[0] == key(r.player) for x in team) and len(team) > 1:
                     full = nhl_goalie_absence(key(r.player), team)
                     imp = AbsenceImpact(r.player, 0.0, full.allowed * p)
             elif (who := (key(r.player), form.name, r.position == "D")) in sk:
@@ -217,7 +254,7 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
             prev = old.get(g["id"])
             if g["state"] != "pre":
                 # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
-                for k in ("proy", "bajas", "b2b", "mkt_handicap", "mkt_total", "avisos"):
+                for k in ("proy", "bajas", "b2b", "porteros", "mkt_handicap", "mkt_total", "avisos"):
                     if prev and k in prev:
                         row[k] = prev[k]
                 rows.append(row)
@@ -228,8 +265,10 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
             elif reports is None:
                 row["avisos"] = ["no se pudieron leer las bajas: no se proyecta"]
             else:
-                ih, sh = impacts(sport, h, teams.get(g["home"]) or teams.get(g["home_name"]) or [], values, day)
-                ia, sa = impacts(sport, a, teams.get(g["away"]) or teams.get(g["away_name"]) or [], values, day)
+                ih, sh = impacts(sport, h, teams.get(g["home"]) or teams.get(g["home_name"]) or [], values, day,
+                                 g.get("goalies", (None, None))[0])
+                ia, sa = impacts(sport, a, teams.get(g["away"]) or teams.get(g["away_name"]) or [], values, day,
+                                 g.get("goalies", (None, None))[1])
                 p = project(sport, h, a, league, absences={h.name: ih, a.name: ia},
                             market_handicap=g["mkt_handicap"], prices_observed=g["mkt_total"] is not None)
                 avisos = []
@@ -237,6 +276,10 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                     avisos.append("se aparta mucho de la casa: revisar antes de usar")
                 if any(not x["descontada"] for x in sh + sa):
                     avisos.append("hay bajas sin descontar")
+                if sport == "nhl":
+                    row["porteros"] = list(g.get("goalies", (None, None)))
+                    if None in row["porteros"]:
+                        avisos.append("portero abridor sin definir")
                 row |= {"proy": export(p, g["mkt_handicap"], g["mkt_total"]), "bajas": {h.name: sh, a.name: sa}, "avisos": avisos,
                         "b2b": [t.name for t in (h, a) if t.back_to_back]}
             rows.append(row)

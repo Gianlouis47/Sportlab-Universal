@@ -52,3 +52,13 @@ def test_porteria_y_patinador():
 def test_equipo_equivocado_falla():
     with pytest.raises(ValueError):
         project("nba", PHX, GSW, L, absences=NADIE).covers("BOS", 1)
+
+
+def test_red_vacia_baja_el_mas_dos_y_medio():
+    # Con Poisson puro un partido parejo de 6.2 goles daba ~85 %; la realidad fue ~80 %.
+    from sportlab.projection import nhl_final_scores
+    d = nhl_final_scores(3.1, 3.1)
+    assert abs(sum(d.values()) - 1) < 1e-9
+    assert all(h != a for h, a in d)
+    assert 0.79 < sum(p for (h, a), p in d.items() if h - a > -2.5) < 0.82
+    assert abs(sum(p * (h + a) for (h, a), p in d.items()) - 6.2) < 0.12

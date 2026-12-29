@@ -21,7 +21,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from sportlab import lineas
+from sportlab import lineas, mercado
 from sportlab.ingest.injuries import SPORT_PATHS, InjuryReport, by_team, fetch
 from sportlab.projection import (CALIBRATION, AbsenceImpact, Projection, TeamForm, nba_absence,
                                  nhl_goalie_absence, nhl_skater_absence, nhl_starter, project)
@@ -54,6 +54,16 @@ def home_handicap(odds: dict) -> float | None:
     return odds["spread"] if fav is None else (-1 if fav else 1) * abs(odds["spread"])
 
 
+def house_odds(odds: dict) -> dict:
+    """Precio vigente de la casa de referencia. Lo que falte va como None."""
+    def price(market: str, side: str) -> int | None:
+        quote = ((odds.get(market) or {}).get(side) or {}).get("close") or {}
+        return mercado.american(quote.get("odds"))
+    return {"handicap": home_handicap(odds), "total": odds.get("overUnder"),
+            "gana_local": price("moneyline", "home"), "gana_visita": price("moneyline", "away"),
+            "mas": price("total", "over"), "menos": price("total", "under")}
+
+
 def probable_goalie(competitor: dict) -> str | None:
     """Portero que abre segun ESPN. Se usa aunque no este confirmado."""
     for p in competitor.get("probables") or []:
@@ -80,7 +90,7 @@ def parse_events(payload: dict, sport: str) -> list[dict]:
             "away_name": side["away"]["team"].get("displayName", ""),
             "hs": int(float(side["home"].get("score") or 0)), "as": int(float(side["away"].get("score") or 0)),
             "mkt_handicap": home_handicap(odds) if sport != "nhl" else None,
-            "mkt_total": odds.get("overUnder"),
+            "mkt_total": odds.get("overUnder"), "odds": house_odds(odds),
             "goalies": [probable_goalie(side["home"]), probable_goalie(side["away"])]})
     return games
 
@@ -285,7 +295,7 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                     row["mkt_handicap"] = g["mkt_handicap"] = lineas.main_handicap(offer) or g["mkt_handicap"]
             if g["state"] != "pre":
                 # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
-                for k in ("proy", "bajas", "b2b", "porteros", "version", "casa", "mkt_handicap", "mkt_total", "avisos"):
+                for k in ("proy", "bajas", "b2b", "porteros", "version", "casa", "modelo_solo", "mkt_handicap", "mkt_total", "avisos"):
                     if prev and k in prev:
                         row[k] = prev[k]
                 rows.append(row)
@@ -302,9 +312,14 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                                  g.get("goalies", (None, None))[1])
                 p = project(sport, h, a, league, absences={h.name: ih, a.name: ia},
                             market_handicap=g["mkt_handicap"], prices_observed=g["mkt_total"] is not None)
+                own, p = p, mercado.blend(p, g.get("odds"))
+                row["modelo_solo"] = {"local": round(own.home_score, 2), "visita": round(own.away_score, 2),
+                                      "gana_local": round(own.covers(own.home, 0), 4)}
+                if p is own and sport in mercado.HOUSE_WEIGHT:
+                    row["sin_casa"] = True
                 if offer:
                     row["casa"] = lineas.evaluate(p, offer)
-                avisos = []
+                avisos = ["sin línea de la casa: es el modelo solo"] if row.pop("sin_casa", False) else []
                 if p.provenance.model_agrees_with_market is False:
                     avisos.append("se aparta mucho de la casa: revisar antes de usar")
                 if any(not x["descontada"] for x in sh + sa):

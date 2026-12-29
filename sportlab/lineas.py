@@ -13,12 +13,78 @@ no puede leerlas: se capturan en un navegador normal y llegan como JSON a la ram
 
 Una cuota que no se vio va como null: no se inventa ni se rellena con cero. Los
 equipos usan la abreviatura de ESPN.
+
+`tools/leer_appuesta.js` hace la lectura y este modulo la convierte y la valida:
+
+    python -m sportlab.lineas lectura.txt --dia 2026-12-29 --hora 15:55 --out lineas.json
 """
 from __future__ import annotations
+
+import argparse
+import json
+import re
+from pathlib import Path
 
 from sportlab.projection import Projection
 
 LIMITS = {"nhl": (1.5, 12.5, 5.5), "nba": (150, 300, 40), "nfl": (15, 90, 40)}  # total min, max; handicap max
+
+
+# Solo los nombres de appuesta.do cuya primera palabra no es la abreviatura de ESPN.
+TEAMS = {"CLB": "CBJ", "CAL": "CGY", "VGS": "VGK", "WAS": "WSH", "WIN": "WPG", "NY Rangers": "NYR",
+         "NY Islanders": "NYI", "Utah Mammoth": "UTA", "LA Clippers": "LAC", "LA Lakers": "LAL", "UTA Jazz": "UTAH"}
+
+
+def team(name: str) -> str:
+    first = name.split()[0]
+    return TEAMS.get(name) or TEAMS.get(first, first)
+
+
+def parse_capture(text: str) -> dict:
+    """Saca los partidos del volcado del navegador, venga suelto o envuelto por la herramienta."""
+    try:
+        wrapped = json.loads(text)
+        text = wrapped[0]["text"] if isinstance(wrapped, list) else wrapped
+    except ValueError:
+        pass
+    body = text[text.index("@@INI@@") + 7:text.index("@@FIN@@")]
+    try:
+        return json.loads(body)
+    except ValueError:      # el resultado llego como texto entre comillas: comillas escapadas
+        return json.loads(body.replace('\\"', '"').replace("\\\\", "\\"))
+
+
+def convert(captured: dict, day: str) -> list[dict]:
+    """Una lectura del navegador al formato de `problems` y `evaluate`."""
+    games = []
+    for g in captured.values():
+        head = g["head"].split("|")
+        first = next(i for i, x in enumerate(head) if "•" in x and "/" not in x) + 1
+        first += head[first] == "EN VIVO"
+        away, home, win = team(head[first]), team(head[first + 1]), g["gan"].split("|")
+        totals, handicaps = [], []
+        for step in (x for ladder in g["lad"] for x in ladder):
+            market, a, *rest = [x for x in step.split("|") if x != "BB"]
+            if market.startswith("Totales"):
+                over, under, low = rest[0], rest[2], rest[1]
+                if a.split()[-1] != low.split()[-1]:
+                    raise ValueError(f"mas y menos de lineas distintas: {step}")
+                totals.append([float(a.split()[-1]), int(over), int(under)])
+            elif market.startswith("Hándicap"):
+                line_a, odds_a, b, line_b, odds_b = rest[:5]
+                if float(line_a) != -float(line_b):
+                    raise ValueError(f"handicaps que no son opuestos: {step}")
+                handicaps += [[team(a), float(line_a), int(odds_a)], [team(b), float(line_b), int(odds_b)]]
+        game = {"sport": g["liga"], "date": day, "away": away, "home": home,
+                "ganador": {team(win[0]): int(win[1]), team(win[2]): int(win[3])},
+                "totales": sorted(totals), "handicaps": sorted(handicaps)}
+        if g.get("reg"):
+            ladder: dict[float, list] = {}
+            for side, line, odds in re.findall(r"(Más|Menos) de ([\d.]+)\|([+-]\d+)", g["reg"].split("Totales (")[0]):
+                ladder.setdefault(float(line), [None, None])[side == "Menos"] = int(odds)
+            game["totales_reglamento"] = sorted([line, *odds] for line, odds in ladder.items())
+        games.append(game)
+    return games
 
 
 def needed(odds: int) -> float:
@@ -123,3 +189,24 @@ def evaluate(p: Projection, game: dict) -> list[dict]:
         lose = p.covers(p.away if team == p.home else p.home, -line)
         add("hándicap", f"{team} {line:+g}", win / (win + lose), odds)
     return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Convierte y valida una lectura de appuesta.do")
+    ap.add_argument("lectura", type=Path)
+    ap.add_argument("--dia", required=True, help="AAAA-MM-DD")
+    ap.add_argument("--hora", required=True, help="HH:MM dominicana de la lectura")
+    ap.add_argument("--out", type=Path, required=True)
+    args = ap.parse_args()
+    games = convert(parse_capture(args.lectura.read_text(encoding="utf-8")), args.dia)
+    good = []
+    for g in games:
+        bad = problems(g)
+        print(f"{g['sport']} {g['away']}@{g['home']}: {'; '.join(bad) or 'ok'}")
+        good += [] if bad else [g]
+    args.out.write_text(json.dumps({"casa": "appuesta.do", "leido": f"{args.dia}T{args.hora}-04:00", "juegos": good},
+                                   ensure_ascii=False), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

@@ -118,6 +118,10 @@ Medido el 28-dic-2026 en NHL (1,595 partidos): el portero abridor mejora; la red
 ## Lineas: appuesta.do es la casa principal
 Las lineas y precios de equipos y jugadores salen de appuesta.do (`sportlab/lineas.py`, rama `lineas`). Su servidor de cuotas rechaza a los centros de datos: se lee desde el navegador del PC del usuario, solo lectura, y no se intenta evadir el rechazo. ESPN es el respaldo cuando no hay lectura del dia y el tablero lo dice. La escalera "Total" de NHL es sin prorroga; "Totales (incl. prorroga y penaltis)" es la comparable con el total del modelo.
 
+## La casa acierta mas que el modelo solo
+
+Medido el 29-dic-2026 en 2,982 partidos de NHL y NBA con precio de cierre: la linea de la casa falla menos que el modelo solo. Cuando el modelo discrepa 3 puntos o mas en NBA, acierta 50.9 % en handicap y 48.7 % en total: no alcanza para el 52.4 % que pide -110. Por eso `sportlab/mercado.py` mezcla los dos (NHL 80 % casa, NBA 90 %) y el tablero guarda aparte `modelo_solo` para volver a medirlo. Una discrepancia con la casa no se presenta como ventaja.
+
 # Reglas por deporte y mercado (octubre y noviembre de 2026)
 
 Se incorporaron del PR #9 y siguen vigentes con tres precisiones:

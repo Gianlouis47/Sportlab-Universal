@@ -63,3 +63,32 @@ def test_el_tablero_usa_las_lineas_de_la_casa():
     book, _ = lineas.index({"leido": "2026-12-28T16:00-04:00", "juegos": [JUEGO]}, "2026-12-28")
     r = build("nhl", PASADO + [HOY], [], ({}, {}, {}), date(2026, 12, 28), {}, book=book)[0]
     assert r["mkt_total"] == 6.5 and len(r["casa"]) == 14
+
+
+LECTURA = {"1": {"liga": "nhl", "head": "BB|29/12 • 20:00|NHL • Estados Unidos|EN VIVO|CLB Blue Jackets|NY Rangers|+125|-150",
+                 "gan": "CLB Blue Jackets|+125|NY Rangers|-150",
+                 "lad": [["Hándicap (incl. prórroga)|BB|CLB Blue Jackets|+1.5|-220|NY Rangers|-1.5|+180|-1.5"],
+                         ["Totales (incl. prórroga y penaltis)|BB|Más de 5.5|-125|Menos de 5.5|+105|5.5"]],
+                 "reg": "|Total|Más de 4.5|-240|Más de 5.5|-125|Menos de 4.5|+175|Menos de 5.5|+105|Totales (incl. x)|Más de 9.5|+900"}}
+
+
+def test_convierte_la_lectura_del_navegador():
+    import json
+
+    from sportlab.lineas import convert, parse_capture, problems
+    plano = "@@INI@@" + json.dumps(LECTURA, ensure_ascii=False) + "@@FIN@@ relleno"
+    envuelto = json.dumps([{"type": "text", "text": json.dumps(plano, ensure_ascii=False)}], ensure_ascii=False)
+    assert parse_capture(plano) == parse_capture(envuelto) == LECTURA
+    g, = convert(LECTURA, "2026-12-29")
+    assert (g["away"], g["home"], g["ganador"]) == ("CBJ", "NYR", {"CBJ": 125, "NYR": -150})
+    assert g["totales"] == [[5.5, -125, 105]] and g["totales_reglamento"] == [[4.5, -240, 175], [5.5, -125, 105]]
+    assert g["handicaps"] == [["CBJ", 1.5, -220], ["NYR", -1.5, 180]] and problems(g) == []
+
+
+def test_una_lectura_a_medias_no_pasa():
+    import pytest
+
+    from sportlab.lineas import convert
+    mala = {"1": LECTURA["1"] | {"lad": [["Totales (incl. prórroga)|BB|Más de 5.5|-125|Menos de 6.5|+105|5.5"]]}}
+    with pytest.raises(ValueError, match="distintas"):
+        convert(mala, "2026-12-29")

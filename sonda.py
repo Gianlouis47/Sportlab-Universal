@@ -1,4 +1,4 @@
-# 2026-12-30T02:32:44
+# 2026-12-30T02:36:01
 import json,urllib.request as u
 def get(x): return json.loads(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0'}),timeout=30).read())
 T='Nets Blazers 76ers Kings Rockets Lakers'.split()

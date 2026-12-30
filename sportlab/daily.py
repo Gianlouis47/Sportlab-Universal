@@ -21,7 +21,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from sportlab import lineas, mercado
+from sportlab import libreta, lineas, mercado
 from sportlab.ingest.injuries import SPORT_PATHS, InjuryReport, by_team, fetch
 from sportlab.projection import (CALIBRATION, AbsenceImpact, Projection, TeamForm, nba_absence,
                                  nhl_goalie_absence, nhl_skater_absence, nhl_starter, project)
@@ -295,11 +295,13 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                     row["mkt_handicap"] = g["mkt_handicap"] = lineas.main_handicap(offer) or g["mkt_handicap"]
             if g["state"] != "pre":
                 # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
-                for k in ("proy", "bajas", "b2b", "porteros", "version", "casa", "modelo_solo", "mkt_handicap", "mkt_total", "avisos"):
+                for k in ("proy", "bajas", "b2b", "porteros", "version", "casa", "modelo_solo", "mkt_handicap", "mkt_total", "avisos", "libreta"):
                     if prev and k in prev:
                         row[k] = prev[k]
                 rows.append(row)
                 continue
+            if notes := libreta.sheet(games, g["home"], g["away"], day):
+                row["libreta"] = notes
             h, a = form.get(g["home"]), form.get(g["away"])
             if not h or not a or min(h.games, a.games) < MIN_GAMES[sport]:
                 row["avisos"] = ["muestra insuficiente para proyectar"]

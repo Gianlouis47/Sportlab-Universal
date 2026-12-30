@@ -124,6 +124,8 @@ Medido el 29-dic-2026 en 2,982 partidos de NHL y NBA con precio de cierre: la li
 
 Jugadores: la media es 80 % casa y 20 % modelo (`props.blended_mean`); si el jugador lleva mas de 14 dias sin jugar o tiene menos de 8 juegos, queda la casa sola. Antes de recomendar una alternativa se cuenta cuantas veces la paso en sus ultimos 10 juegos y se exige 8: el 29-dic-2026 la mejor por calculo solo habia pasado 6. Si la probabilidad propia y la del precio se separan mas de 13 puntos en una escalera, es un error de lectura, no una ventaja. Las lineas se leen con `tools/leer_jugadores.js`.
 
+Minutos: para recomendar el `mas` de un jugador se exige promedio de 22 minutos o mas en sus ultimos 10 juegos y que el juego mas corto llegue al 65 % de ese promedio. Medido el 29-dic-2026 en 6,920 alternativas que decian 82 %: con minutos estables salio 82.1 %, con minutos variables 77.0 %, y con menos de 22 minutos 77.4 %. Tambien reduce el riesgo de manipulacion, que en los casos conocidos fue salir temprano para que ganara el `menos`.
+
 # Reglas por deporte y mercado (octubre y noviembre de 2026)
 
 Se incorporaron del PR #9 y siguen vigentes con tres precisiones:

@@ -1,4 +1,4 @@
-# 2026-12-30T00:15:50
+# 2026-12-30T00:32:34
 import json,re,urllib.request as u
 def get(x,h={}):
     return u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0',**h}),timeout=30).read().decode('utf8','ignore')

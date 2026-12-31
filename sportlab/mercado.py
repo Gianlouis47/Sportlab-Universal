@@ -11,6 +11,10 @@ El modelo solo no le gana a la casa. En NHL un 20 % de modelo fue lo mejor de
 2025-26 y no lo mejor de 2026-27; en NBA mezclar un 10 % no cambia el error
 (0.1 %). El modelo de la medicion no descontaba bajas ni porteros: por eso
 conserva algo de peso, y por eso el peso se debe volver a medir.
+
+    NFL  2,284 partidos de 2015 a 2026 (medido el 30-dic-2026 con las lineas de cierre de
+         nflverse). Error del margen: modelo 10.24, casa 9.74, mezcla 9.75. Del total: 10.94,
+         10.37 y 10.39. La mezcla le gana al modelo solo en las 12 temporadas.
 """
 from __future__ import annotations
 
@@ -19,7 +23,7 @@ from dataclasses import replace
 from sportlab.markets.pricing import implied_probability
 from sportlab.projection import Projection, SportCalibration, nhl_final_scores
 
-HOUSE_WEIGHT = {"nhl": 0.8, "nba": 0.9}     # NFL no se ha medido: se queda el modelo solo
+HOUSE_WEIGHT = {"nhl": 0.8, "nba": 0.9, "nfl": 0.9}
 
 
 def american(value) -> int | None:

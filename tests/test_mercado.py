@@ -28,6 +28,12 @@ def test_nba_toma_el_marcador_del_handicap_y_el_total():
     assert b.margin == pytest.approx(0.9 * 6.5 + 0.1 * q.margin) and b.total == pytest.approx(0.9 * 230.5 + 0.1 * q.total)
 
 
+def test_nfl_tambien_se_mezcla_con_la_casa():
+    q = p("nfl", (10, 200, 200), (10, 200, 200), 20.0)
+    b = mercado.blend(q, {"handicap": -10.5, "total": 47.5})
+    assert b.margin == pytest.approx(0.9 * 10.5 + 0.1 * q.margin) and b.total == pytest.approx(0.9 * 47.5 + 0.1 * q.total)
+
+
 def test_nhl_reproduce_los_precios_de_la_casa():
     c = CALIBRATION["nhl"]
     h, a = mercado.nhl_house_scores(mercado.fair(-150, 130), 6.5, 0.5, c)
@@ -45,8 +51,8 @@ def test_nhl_con_linea_entera_no_cuenta_el_empate():
 
 
 @pytest.mark.parametrize("sport,odds", [("nhl", None), ("nhl", {"total": 6.5}), ("nhl", NHL | {"gana_local": None}),
-                                        ("nba", {"total": 230.5, "handicap": None}), ("nfl", NBA)])
-def test_sin_linea_completa_o_sin_medicion_queda_el_modelo(sport, odds):
+                                        ("nba", {"total": 230.5, "handicap": None}), ("nfl", {"total": 47.5})])
+def test_sin_linea_completa_queda_el_modelo(sport, odds):
     q = p(sport)
     assert mercado.blend(q, odds) is q
 

@@ -73,9 +73,12 @@ class InjuryReport:
     since: date | None = None
     return_date: date | None = None
     comment: str = ""
+    measured: float | None = None       # frecuencia medida para esta fuente; manda sobre la tabla
 
     @property
     def play_probability(self) -> float:
+        if self.measured is not None:
+            return self.measured
         return PLAY_PROBABILITY.get(self.status.strip().lower(), UNKNOWN_PLAY_PROBABILITY)
 
     @property

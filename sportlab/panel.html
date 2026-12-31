@@ -62,6 +62,7 @@ function card(g){const p=g.proy,fin=g.state!=='pre'?`<span>${g.done?'Final':'En 
  if(p){const Q=g.casa;h+=`<div class="tot"><span>Total proyectado</span><b>${p.total.toFixed(g.sport==='nhl'?2:1)}</b></div>
  ${Q?.length?casa(Q):''}<table><thead><tr><th>Total</th><th>Más de</th><th>Menos de</th></tr></thead><tbody>${p.totales.map(t=>`<tr class="${t[0]===p.principal?'main':''}"><td>${t[0]}</td><td class="${t[1]>=.7?'hi':''}">${pc(t[1])}</td><td class="${t[2]>=.7?'hi':''}">${pc(t[2])}</td></tr>`).join('')}</tbody></table>
  <table><thead><tr><th>Hándicap</th><th>Probabilidad</th></tr></thead><tbody>${p.handicaps.map(t=>`<tr><td>${esc(t[0])} ${sg(t[1])}</td><td class="${t[2]>=.7?'hi':''}">${pc(t[2])}</td></tr>`).join('')}</tbody></table>`;
+ if(g.a_prueba){const w=g.a_prueba.gana_local,l=w>=.5;h+=`<p class="dim" style="margin-top:8px">Modelo por jugadores, a prueba: ${esc(l?g.home:g.away)} ${pc(l?w:1-w)}</p>`}
  if(g.porteros?.some(Boolean))h+=`<p class="dim" style="margin-top:8px">Porteros probables: ${g.porteros.slice().reverse().map(x=>esc(x||'sin definir')).join(' y ')}</p>`;
  const b=Object.entries(g.bajas||{}),n=b.reduce((a,x)=>a+x[1].length,0);
  if(g.b2b?.length)h+=`<p class="dim" style="margin-top:8px">Juega dos días seguidos: ${esc(g.b2b.join(' y '))}</p>`;
@@ -85,10 +86,13 @@ function abHoy(){const l=AB().filter(x=>x.date===S.dia);return l.length?`<h2>Pos
 function abRes(){const l=AB().filter(x=>x.terminado&&x.gano!==null);if(!l.length)return '';
  const g=l.filter(x=>x.gano).length,e=l.reduce((a,x)=>a+x.prob,0),u=l.reduce((a,x)=>a+(x.gano?(x.precio>0?x.precio/100:100/-x.precio):-1),0);
  return `<h2>Aberturas: ${g} ${g===1?'acierto':'aciertos'} de ${l.length}</h2><p class="dim">Se esperaban ${e.toFixed(1)}. Apostando 1 a cada una: ${u>=0?'+':'−'}${Math.abs(u).toFixed(1)}. Con menos de 100 todavía no se puede concluir nada.</p>${abTabla(l.slice().reverse())}`}
+function pruebaRes(){const l=[...D.historial,...D.partidos].filter(x=>x.a_prueba&&x.nota&&x.nota.acerto!==null&&(S.liga==='todas'||x.sport===S.liga));if(!l.length)return '';
+ const local=x=>x.hs>x.as,ok=l.filter(x=>(x.a_prueba.gana_local>=.5)===local(x)).length,s=f=>l.reduce((a,x)=>a-Math.log(Math.max(local(x)?f(x):1-f(x),1e-6)),0)/l.length;
+ return `<h2>Modelo por jugadores de NBA, a prueba</h2><p class="dim">Acertó ${ok} de ${l.length}; el pronóstico principal, ${l.filter(x=>x.nota.acerto).length}. Sorpresa media (menos es mejor): ${s(x=>x.a_prueba.gana_local).toFixed(3)} contra ${s(x=>x.proy.gana_local).toFixed(3)}.</p>`}
 function nav(id,k,o){$(id).innerHTML=o.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')}
 function draw(){nav('dias','dia',[...dias.map(d=>[d,(d===D.hoy?'Hoy, ':'Mañana, ')+day(d).split(', ').pop()]),['res','Resultados']]);
  nav('ligas','liga',[['todas','Todas'],...Object.entries(N)]);
- if(S.dia==='res')return $('m').innerHTML=res()+abRes()+modelo();
+ if(S.dia==='res')return $('m').innerHTML=res()+pruebaRes()+abRes()+modelo();
  const g=D.partidos.filter(p=>p.date===S.dia&&(S.liga==='todas'||p.sport===S.liga));
  $('m').innerHTML=abHoy()+Object.keys(N).map(k=>{const l=g.filter(x=>x.sport===k);return l.length?`<h2>${N[k]} <span class="dim">${l.length} ${l.length===1?'juego':'juegos'}</span></h2><div class="grid">${l.map(card).join('')}</div>`:''}).join('')||'<p class="empty" style="margin-top:24px">No hay juegos de esta liga ese día.</p>'}
 const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());

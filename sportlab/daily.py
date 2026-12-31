@@ -18,6 +18,7 @@ import re
 import unicodedata
 import urllib.request
 from collections import defaultdict
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -281,7 +282,7 @@ def grade(row: dict) -> None:
 def build(sport: str, games: list[dict], reports, values, today: date, old: dict,
           prior: dict[str, tuple[float, float]] | None = None, version: int = 0,
           book: dict[tuple, dict] | None = None,
-          official: reporte_nba.OfficialReport | None = None) -> list[dict]:
+          official: reporte_nba.OfficialReport | None = None, learned: dict | None = None) -> list[dict]:
     rows, days = [], [today.isoformat(), (today + timedelta(days=1)).isoformat()]
     teams = by_team(reports) if reports is not None else {}
     for day in days:
@@ -298,7 +299,7 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
             if g["state"] != "pre":
                 # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
                 for k in ("proy", "bajas", "b2b", "porteros", "version", "casa", "modelo_solo", "mkt_handicap", "mkt_total", "avisos", "libreta",
-                          "reporte_oficial"):
+                          "reporte_oficial", "aprendido"):
                     if prev and k in prev:
                         row[k] = prev[k]
                 rows.append(row)
@@ -321,6 +322,11 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                 ia, sa = impacts(sport, a, out_a, values, day, g.get("goalies", (None, None))[1])
                 p = project(sport, h, a, league, absences={h.name: ih, a.name: ia},
                             market_handicap=g["mkt_handicap"], prices_observed=g["mkt_total"] is not None)
+                if ml := (learned or {}).get((reporte_nba.game_day(day, g["time"], LOCAL), g["away"], g["home"])):
+                    p = replace(p, home_score=(ml.total + ml.margin) / 2, away_score=(ml.total - ml.margin) / 2)
+                    row["aprendido"] = True
+                    for x in sh + sa:       # el modelo ya vio el parte semanal de los dos equipos
+                        x["descontada"] = ml.injuries
                 own, p = p, mercado.blend(p, g.get("odds"))
                 row["modelo_solo"] = {"local": round(own.home_score, 2), "visita": round(own.away_score, 2),
                                       "gana_local": round(own.covers(own.home, 0), 4)}
@@ -341,6 +347,12 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                         "b2b": [t.name for t in (h, a) if t.back_to_back], "version": version}
             rows.append(row)
     return rows
+
+
+def learned_nfl(today: date) -> dict:
+    """Se importa aqui porque pandas y scikit-learn tardan y solo hacen falta en NFL."""
+    from sportlab.models import nfl_ml
+    return nfl_ml.forecast(today)
 
 
 def model_state(calibration: Path | None, report: Path | None) -> dict:
@@ -386,8 +398,9 @@ def run(out: Path, today: date | None = None, model: dict | None = None, book: d
             values = tryit("nhl valor de jugadores", lambda: nhl_values(season, pending))
         official = (tryit("nba reporte oficial", lambda: reporte_nba.fetch(datetime.now(timezone.utc)))
                     if sport == "nba" else None)
+        learned = tryit("nfl modelo aprendido", lambda: learned_nfl(today)) if sport == "nfl" else None
         prior = tryit(f"{sport} temporada anterior", lambda: previous_season(sport, today))
-        partidos += build(sport, games, reports, values, today, prev, prior, model["version"], offers, official)
+        partidos += build(sport, games, reports, values, today, prev, prior, model["version"], offers, official, learned)
 
     historial = []
     for r in prev.values():

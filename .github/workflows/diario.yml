@@ -5,7 +5,7 @@ on:
     - cron: '23 20 * * *'   # 4:23 p. m.: bajas de ultima hora
   workflow_dispatch:
   push:
-    paths: ['sportlab/daily.py', 'sportlab/lineas.py', 'sportlab/panel.html', 'sportlab/projection.py', 'sportlab/calibration.json', '.github/workflows/diario.yml']
+    paths: ['sportlab/daily.py', 'sportlab/lineas.py', 'sportlab/panel.html', 'sportlab/projection.py', 'sportlab/mercado.py', 'sportlab/models/nfl_ml.py', 'sportlab/calibration.json', '.github/workflows/diario.yml']
 permissions:
   contents: write
 concurrency: analisis-diario
@@ -31,7 +31,12 @@ jobs:
           fi
       - name: Lineas de appuesta.do capturadas desde el PC
         run: git fetch origin lineas && git show FETCH_HEAD:lineas.json > /tmp/m/lineas.json || rm -f /tmp/m/lineas.json
-      - run: python -m sportlab.daily --out /tmp/panel.json --html /tmp/panel.html --mejora /tmp/m/mejora.json --lineas /tmp/m/lineas.json
+      - name: Guardar las temporadas cerradas de NFL
+        uses: actions/cache@v4
+        with:
+          path: /tmp/nfl
+          key: nfl-${{ hashFiles('sportlab/models/nfl_ml.py') }}
+      - run: NFL_CACHE=/tmp/nfl python -m sportlab.daily --out /tmp/panel.json --html /tmp/panel.html --mejora /tmp/m/mejora.json --lineas /tmp/m/lineas.json
       - name: Guardar en la rama panel (solo el dato mas reciente)
         run: |
           mkdir /tmp/r && cp /tmp/panel.json /tmp/panel.html /tmp/r && cd /tmp/r && git init -q -b panel && git add .

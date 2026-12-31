@@ -1,4 +1,4 @@
-# 2026-12-31T01:04:58
+# 2026-12-31T01:08:38
 import json,math,time,urllib.request as u
 from concurrent.futures import ThreadPoolExecutor
 from collections import defaultdict
@@ -30,13 +30,13 @@ def one(i):
     if not d or d.get('gameState') not in('OFF','FINAL'): return None
     try: return (i,)+parse(d)
     except Exception as e: return (i,'ERR',str(e))
-ids=[f'{y}02{n:04d}' for y,m in((2024,1312),(2025,1312),(2026,720)) for n in range(1,m+1)]
+ids=[f'{y}02{n:04d}' for y,m in((2022,1312),(2023,1312),(2024,1312),(2025,1312),(2026,720)) for n in range(1,m+1)]
 t0=time.time()
 with ThreadPoolExecutor(8) as ex: R=[r for r in ex.map(one,ids) if r]
 bad=[r for r in R if r[1]=='ERR']; R=[r for r in R if r[1]!='ERR']
 print('OUT INFO',len(R),len(bad),bad[:2],round(time.time()-t0))
 N,G=defaultdict(float),defaultdict(float)
-tr=[s for r in R if r[0][:4]=='2024' for s in r[6] if not s[6]]
+tr=[s for r in R if r[0][:4]=='2022' for s in r[6] if not s[6]]
 base=sum(s[7] for s in tr)/len(tr)
 def keys(s): return [(s[1],),(s[1],s[2]),(s[1],s[2],s[4]),(s[1],s[2],s[4],s[5]),(s[1],s[2],s[4],s[5],s[3])]
 for s in tr:
@@ -45,7 +45,7 @@ def xg(s):
     p=base
     for k in keys(s): p=(G[k]+60*p)/(N[k]+60)
     return p
-for y in('2024','2025','2026'):
+for y in('2022','2023','2024','2025','2026'):
     z=[(xg(s),s[7]) for r in R if r[0][:4]==y for s in r[6] if not s[6]]
     print('OUT CAL',y,len(z),'xG %.4f real %.4f logloss %.5f base %.5f'%(sum(a for a,_ in z)/len(z),sum(b for _,b in z)/len(z),-sum(math.log(a if b else 1-a) for a,b in z)/len(z),-sum(math.log(base if b else 1-base) for _,b in z)/len(z)))
 for r in R:

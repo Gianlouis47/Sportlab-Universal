@@ -1,8 +1,12 @@
 name: analisis-diario
 on:
   schedule:
-    - cron: '23 11 * * *'   # 7:23 a. m. hora dominicana
-    - cron: '23 20 * * *'   # 4:23 p. m.: bajas de ultima hora
+    # GitHub atrasa los horarios entre 4 y 8 horas: se piden con adelanto y repetidos.
+    - cron: '7 4 * * *'
+    - cron: '7 7 * * *'
+    - cron: '37 13 * * *'
+    - cron: '37 16 * * *'
+    - cron: '23 20 * * *'
   workflow_dispatch:
   push:
     paths: ['sportlab/daily.py', 'sportlab/lineas.py', 'sportlab/panel.html', 'sportlab/projection.py', 'sportlab/mercado.py', 'sportlab/models/*.py', 'sportlab/calibration.json', '.github/workflows/diario.yml']

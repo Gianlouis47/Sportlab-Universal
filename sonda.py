@@ -1,25 +1,22 @@
-# 2026-12-31T02:39:01
-from playwright.sync_api import sync_playwright
-U='https://athena-sports.vercel.app/nfl/games/2026_17_BAL_CIN'
-with sync_playwright() as p:
-    b=p.chromium.launch(); g=b.new_page(viewport={'width':1280,'height':1600})
-    g.goto(U,wait_until='networkidle',timeout=45000); g.wait_for_timeout(6000)
-    base=g.inner_text('body'); seen=set(base.split('\n'))
-    print('OUT @@ cabecera'); 
-    for l in base.split('\n')[:45]:
-        if l.strip(): print('OUT ',l.strip()[:200])
-    n=g.locator('details').count(); print('OUT details',n)
-    g.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
-    g.wait_for_timeout(2500)
-    for i in ('score-outlook','team-outlook','game-odds'):
-        e=g.locator('#'+i)
-        print('OUT @@',i,e.count())
-        if e.count():
-            for l in e.first.inner_text().split('\n'):
-                if l.strip(): print('OUT ',l.strip()[:250])
-    e=g.locator('#player-outlook')
-    if e.count():
-        t=[x.strip() for x in e.first.inner_text().split('\n') if x.strip()]
-        print('OUT @@ jugadores',len(t))
-        for l in t[:120]: print('OUT ',l[:200])
-    b.close()
+# 2026-12-31T12:41:07
+import json,urllib.request,time
+from concurrent.futures import ThreadPoolExecutor
+def j(u):
+    for i in range(4):
+        try: return json.load(urllib.request.urlopen(u,timeout=30))
+        except Exception as e: err=e; time.sleep(2)
+    print('OUT ERR',u,err); return {}
+B='https://site.api.espn.com/apis/site/v2/sports/'
+nba=[]
+for sp,k in(('basketball/nba','NBA'),('hockey/nhl','NHL')):
+    for e in j(f'{B}{sp}/scoreboard?dates=20261230').get('events',[]):
+        c=e['competitions'][0]; t={x['homeAway']:x for x in c['competitors']}
+        print('OUT','|'.join(['S',k,e['id'],t['away']['team']['abbreviation'],t['away'].get('score',''),t['home']['team']['abbreviation'],t['home'].get('score',''),e['status']['type']['shortDetail']]))
+        if k=='NBA': nba.append(e['id'])
+def box(i): return i,j(f'{B}basketball/nba/summary?event={i}')
+for i,d in ThreadPoolExecutor(4).map(box,nba):
+    for t in d.get('boxscore',{}).get('players',[]):
+        s=t['statistics'][0]; L=s['labels']
+        for a in s['athletes']:
+            st=dict(zip(L,a.get('stats') or []))
+            print('OUT','|'.join(['P',i,t['team']['abbreviation'],a['athlete']['displayName'],st.get('MIN','DNP'),st.get('PTS',''),st.get('REB',''),st.get('AST','')]))

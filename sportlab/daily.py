@@ -393,6 +393,7 @@ def run(out: Path, today: date | None = None, model: dict | None = None, book: d
             grade(r)
     data = {"generado": datetime.now(LOCAL).isoformat(timespec="minutes"), "hoy": today.isoformat(),
             "modelo": model, "lineas": {"juegos": len(offers), "leido": book["leido"] if offers else None}, "fuentes": fuentes, "partidos": sorted(partidos, key=lambda r: (r["date"], r["time"])),
+            "aberturas": lineas.openings(historial + partidos),
             "historial": sorted(historial, key=lambda r: r["date"])[-2000:]}
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     return data

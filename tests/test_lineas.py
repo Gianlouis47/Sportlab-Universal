@@ -92,3 +92,27 @@ def test_una_lectura_a_medias_no_pasa():
     mala = {"1": LECTURA["1"] | {"lad": [["Totales (incl. prórroga)|BB|Más de 5.5|-125|Menos de 6.5|+105|5.5"]]}}
     with pytest.raises(ValueError, match="distintas"):
         convert(mala, "2026-12-29")
+
+
+def oferta(mercado, jugada, precio, prob, ventaja):
+    return {"mercado": mercado, "jugada": jugada, "precio": precio, "prob": prob, "pide": prob - ventaja, "ventaja": ventaja}
+
+
+def test_una_sola_abertura_por_partido_y_sin_handicap_positivo():
+    casa = [oferta("hándicap", "HOU +1", -130, .62, .09), oferta("hándicap", "HOU -8", 215, .374, .057),
+            oferta("ganador", "HOU", -120, .593, .047), oferta("total", "más 170.5", -900, .97, .08)]
+    assert lineas.opening(casa)["jugada"] == "HOU -8"
+    assert lineas.opening([oferta("ganador", "HOU", -120, .55, .005)]) is None and lineas.opening([]) is None
+
+
+@pytest.mark.parametrize("mercado,jugada,gano", [
+    ("ganador", "LAL", True), ("ganador", "HOU", False), ("hándicap", "LAL -18", None), ("hándicap", "LAL -10.5", True),
+    ("hándicap", "HOU -8", False), ("total", "más 243.5", True), ("total", "menos 244", None), ("total", "menos 240.5", False)])
+def test_califica_la_abertura_con_el_marcador_final(mercado, jugada, gano):
+    assert lineas.won(oferta(mercado, jugada, -110, .5, .03), "LAL", 131, 113) is gano
+
+
+def test_la_abertura_de_un_juego_sin_terminar_queda_pendiente():
+    r = {"id": "x", "date": "2026-12-29", "sport": "nba", "away": "HOU", "home": "LAL", "hs": 0, "as": 0, "done": False,
+         "casa": [oferta("ganador", "HOU", -120, .593, .047)]}
+    assert [(x["terminado"], x["gano"]) for x in lineas.openings([r, r | {"casa": None}])] == [(False, None)]

@@ -78,12 +78,19 @@ function res(){const r=[...D.historial,...D.partidos.filter(p=>p.nota)].filter(x
  if(!r.length)return '<p class="empty" style="margin-top:24px">Todavía no hay partidos calificados. Cada pronóstico queda guardado antes del juego y aparece aquí con su resultado al terminar.</p>';
  const ok=v.filter(x=>x.nota.acerto).length,esp=v.reduce((a,x)=>a+x.nota.prob,0);
  return `<h2>Ganador: ${ok} aciertos de ${v.length}</h2><p class="dim">El modelo esperaba ${esp.toFixed(1)}.</p><table><thead><tr><th>Partido</th><th>Total proyectado</th><th>Final</th><th>Ganador</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.away)} @ ${esc(x.home)}<br><span class="dim">${x.date.slice(8)}/${x.date.slice(5,7)}</span></td><td>${x.proy.total.toFixed(1)}</td><td>${x.as}–${x.hs}</td><td>${x.nota.acerto===null?'Empate':x.nota.acerto?'Acertó':'Falló'}</td></tr>`).join('')}</tbody></table>`}
+const AB=()=>(D.aberturas||[]).filter(x=>S.liga==='todas'||x.sport===S.liga);
+const abFila=x=>`<tr><td>${esc(x.jugada)}<br><span class="dim">${esc(x.away)} @ ${esc(x.home)}, ${x.date.slice(8)}/${x.date.slice(5,7)}</span></td><td>${sg(x.precio)}</td><td>${pc(x.prob)}</td><td>${pc(x.pide)}</td><td>${!x.terminado?'Pendiente':x.gano===null?'Devuelta':x.gano?'Ganó':'Perdió'}</td></tr>`;
+const abTabla=l=>`<table><thead><tr><th>En appuesta.do</th><th>Precio</th><th>Vale</th><th>Pide</th><th>Resultado</th></tr></thead><tbody>${l.map(abFila).join('')}</tbody></table>`;
+function abHoy(){const l=AB().filter(x=>x.date===S.dia);return l.length?`<h2>Posibles aberturas</h2><p class="dim">Precios que pagan más de lo que valen, según la línea de referencia. Antes de usar una, revisa si salió una baja: muchas veces la casa ya la sabía.</p>${abTabla(l)}`:''}
+function abRes(){const l=AB().filter(x=>x.terminado&&x.gano!==null);if(!l.length)return '';
+ const g=l.filter(x=>x.gano).length,e=l.reduce((a,x)=>a+x.prob,0),u=l.reduce((a,x)=>a+(x.gano?(x.precio>0?x.precio/100:100/-x.precio):-1),0);
+ return `<h2>Aberturas: ${g} ${g===1?'acierto':'aciertos'} de ${l.length}</h2><p class="dim">Se esperaban ${e.toFixed(1)}. Apostando 1 a cada una: ${u>=0?'+':'−'}${Math.abs(u).toFixed(1)}. Con menos de 100 todavía no se puede concluir nada.</p>${abTabla(l.slice().reverse())}`}
 function nav(id,k,o){$(id).innerHTML=o.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')}
 function draw(){nav('dias','dia',[...dias.map(d=>[d,(d===D.hoy?'Hoy, ':'Mañana, ')+day(d).split(', ').pop()]),['res','Resultados']]);
  nav('ligas','liga',[['todas','Todas'],...Object.entries(N)]);
- if(S.dia==='res')return $('m').innerHTML=res()+modelo();
+ if(S.dia==='res')return $('m').innerHTML=res()+abRes()+modelo();
  const g=D.partidos.filter(p=>p.date===S.dia&&(S.liga==='todas'||p.sport===S.liga));
- $('m').innerHTML=Object.keys(N).map(k=>{const l=g.filter(x=>x.sport===k);return l.length?`<h2>${N[k]} <span class="dim">${l.length} ${l.length===1?'juego':'juegos'}</span></h2><div class="grid">${l.map(card).join('')}</div>`:''}).join('')||'<p class="empty" style="margin-top:24px">No hay juegos de esta liga ese día.</p>'}
+ $('m').innerHTML=abHoy()+Object.keys(N).map(k=>{const l=g.filter(x=>x.sport===k);return l.length?`<h2>${N[k]} <span class="dim">${l.length} ${l.length===1?'juego':'juegos'}</span></h2><div class="grid">${l.map(card).join('')}</div>`:''}).join('')||'<p class="empty" style="margin-top:24px">No hay juegos de esta liga ese día.</p>'}
 const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
 function path(g){const p=g.proy,n=60;
  if(g.sport==='nhl'){let a=0,h=0;const o=[[0,0]];for(let i=0;i<n;i++){if(Math.random()<1-Math.exp(-p.visita/n))a++;if(Math.random()<1-Math.exp(-p.local/n))h++;o.push([a,h])}return o}

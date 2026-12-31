@@ -191,6 +191,48 @@ def evaluate(p: Projection, game: dict) -> list[dict]:
     return out
 
 
+OPENING = 0.02                  # cuanto paga de mas para anotarla
+OPENING_RANGE = (0.35, 0.70)    # en las colas la diferencia es error de la curva, no del precio
+
+
+def opening(offers: list[dict]) -> dict | None:
+    """La mejor abertura del partido: un precio que paga mas de lo que vale. Una por partido.
+
+    Las lineas de un mismo partido ganan o pierden juntas: contarlas todas inflaria
+    la muestra. Se anotan para medirlas; no son una recomendacion.
+    """
+    low, high = OPENING_RANGE
+    good = [x for x in offers if x["ventaja"] >= OPENING and low <= x["prob"] <= high
+            and x["mercado"] in ("ganador", "total", "hándicap")
+            and not (x["mercado"] == "hándicap" and "+" in x["jugada"])]
+    return max(good, key=lambda x: x["ventaja"], default=None)
+
+
+def won(offer: dict, home: str, home_score: int, away_score: int) -> bool | None:
+    """Si la jugada gano con el marcador final. None si se devuelve el dinero."""
+    if offer["mercado"] == "ganador":
+        gap = home_score - away_score if offer["jugada"] == home else away_score - home_score
+    elif offer["mercado"] == "total":
+        side, line = offer["jugada"].split()
+        gap = (home_score + away_score - float(line)) * (1 if side == "más" else -1)
+    else:
+        team, line = offer["jugada"].rsplit(" ", 1)
+        gap = (home_score - away_score if team == home else away_score - home_score) + float(line)
+    return None if gap == 0 else gap > 0
+
+
+def openings(rows: list[dict]) -> list[dict]:
+    """Aberturas de los partidos con lineas guardadas, con su resultado si ya terminaron."""
+    out = []
+    for r in rows:
+        best = opening(r.get("casa") or [])
+        if best:
+            result = won(best, r["home"], r["hs"], r["as"]) if r["done"] else None
+            out.append({"id": r["id"], "date": r["date"], "sport": r["sport"], "away": r["away"], "home": r["home"],
+                        "terminado": r["done"], "gano": result, **best})
+    return sorted(out, key=lambda x: (x["date"], -x["ventaja"]))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Convierte y valida una lectura de appuesta.do")
     ap.add_argument("lectura", type=Path)

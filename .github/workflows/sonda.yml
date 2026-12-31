@@ -3,8 +3,7 @@ on: {push: {branches: [sonda]}}
 jobs:
   s:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q playwright && playwright install --with-deps chromium > /dev/null 2>&1
       - run: python3 sonda.py

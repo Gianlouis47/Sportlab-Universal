@@ -22,6 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from sportlab import libreta, lineas, mercado
+from sportlab.ingest import reporte_nba
 from sportlab.ingest.injuries import SPORT_PATHS, InjuryReport, by_team, fetch
 from sportlab.projection import (CALIBRATION, AbsenceImpact, Projection, TeamForm, nba_absence,
                                  nhl_goalie_absence, nhl_skater_absence, nhl_starter, project)
@@ -279,7 +280,8 @@ def grade(row: dict) -> None:
 
 def build(sport: str, games: list[dict], reports, values, today: date, old: dict,
           prior: dict[str, tuple[float, float]] | None = None, version: int = 0,
-          book: dict[tuple, dict] | None = None) -> list[dict]:
+          book: dict[tuple, dict] | None = None,
+          official: reporte_nba.OfficialReport | None = None) -> list[dict]:
     rows, days = [], [today.isoformat(), (today + timedelta(days=1)).isoformat()]
     teams = by_team(reports) if reports is not None else {}
     for day in days:
@@ -295,7 +297,8 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                     row["mkt_handicap"] = g["mkt_handicap"] = lineas.main_handicap(offer) or g["mkt_handicap"]
             if g["state"] != "pre":
                 # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
-                for k in ("proy", "bajas", "b2b", "porteros", "version", "casa", "modelo_solo", "mkt_handicap", "mkt_total", "avisos", "libreta"):
+                for k in ("proy", "bajas", "b2b", "porteros", "version", "casa", "modelo_solo", "mkt_handicap", "mkt_total", "avisos", "libreta",
+                          "reporte_oficial"):
                     if prev and k in prev:
                         row[k] = prev[k]
                 rows.append(row)
@@ -308,10 +311,14 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
             elif reports is None:
                 row["avisos"] = ["no se pudieron leer las bajas: no se proyecta"]
             else:
-                ih, sh = impacts(sport, h, teams.get(g["home"]) or teams.get(g["home_name"]) or [], values, day,
-                                 g.get("goalies", (None, None))[0])
-                ia, sa = impacts(sport, a, teams.get(g["away"]) or teams.get(g["away_name"]) or [], values, day,
-                                 g.get("goalies", (None, None))[1])
+                out_h, out_a = (teams.get(g[t]) or teams.get(g[f"{t}_name"]) or [] for t in ("home", "away"))
+                if official:
+                    et = reporte_nba.game_day(day, g["time"], LOCAL)
+                    out_h, ok_h = reporte_nba.merge(out_h, official, et, g["home_name"])
+                    out_a, ok_a = reporte_nba.merge(out_a, official, et, g["away_name"])
+                    row["reporte_oficial"] = official.published if ok_h and ok_a else None
+                ih, sh = impacts(sport, h, out_h, values, day, g.get("goalies", (None, None))[0])
+                ia, sa = impacts(sport, a, out_a, values, day, g.get("goalies", (None, None))[1])
                 p = project(sport, h, a, league, absences={h.name: ih, a.name: ia},
                             market_handicap=g["mkt_handicap"], prices_observed=g["mkt_total"] is not None)
                 own, p = p, mercado.blend(p, g.get("odds"))
@@ -377,8 +384,10 @@ def run(out: Path, today: date | None = None, model: dict | None = None, book: d
                        today.isoformat() <= g["date"] <= (today + timedelta(days=1)).isoformat()
                        for t in (g["home"], g["away"])}
             values = tryit("nhl valor de jugadores", lambda: nhl_values(season, pending))
+        official = (tryit("nba reporte oficial", lambda: reporte_nba.fetch(datetime.now(timezone.utc)))
+                    if sport == "nba" else None)
         prior = tryit(f"{sport} temporada anterior", lambda: previous_season(sport, today))
-        partidos += build(sport, games, reports, values, today, prev, prior, model["version"], offers)
+        partidos += build(sport, games, reports, values, today, prev, prior, model["version"], offers, official)
 
     historial = []
     for r in prev.values():

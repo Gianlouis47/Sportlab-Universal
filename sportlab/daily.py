@@ -282,7 +282,8 @@ def grade(row: dict) -> None:
 def build(sport: str, games: list[dict], reports, values, today: date, old: dict,
           prior: dict[str, tuple[float, float]] | None = None, version: int = 0,
           book: dict[tuple, dict] | None = None,
-          official: reporte_nba.OfficialReport | None = None, learned: dict | None = None) -> list[dict]:
+          official: reporte_nba.OfficialReport | None = None, learned: dict | None = None,
+          trial: dict[str, float] | None = None) -> list[dict]:
     rows, days = [], [today.isoformat(), (today + timedelta(days=1)).isoformat()]
     teams = by_team(reports) if reports is not None else {}
     for day in days:
@@ -299,7 +300,7 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
             if g["state"] != "pre":
                 # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
                 for k in ("proy", "bajas", "b2b", "porteros", "version", "casa", "modelo_solo", "mkt_handicap", "mkt_total", "avisos", "libreta",
-                          "reporte_oficial", "aprendido"):
+                          "reporte_oficial", "aprendido", "a_prueba"):
                     if prev and k in prev:
                         row[k] = prev[k]
                 rows.append(row)
@@ -327,6 +328,9 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                     row["aprendido"] = True
                     for x in sh + sa:       # el modelo ya vio el parte semanal de los dos equipos
                         x["descontada"] = ml.injuries
+                if trial and g["id"] in trial:
+                    alt = replace(p, home_score=(p.total + trial[g["id"]]) / 2, away_score=(p.total - trial[g["id"]]) / 2)
+                    row["a_prueba"] = {"margen": round(alt.margin, 2), "gana_local": round(alt.covers(alt.home, 0), 4)}
                 own, p = p, mercado.blend(p, g.get("odds"))
                 row["modelo_solo"] = {"local": round(own.home_score, 2), "visita": round(own.away_score, 2),
                                       "gana_local": round(own.covers(own.home, 0), 4)}
@@ -347,6 +351,22 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                         "b2b": [t.name for t in (h, a) if t.back_to_back], "version": version}
             rows.append(row)
     return rows
+
+
+def trial_nba(games: list[dict], reports: list[InjuryReport], official, today: date) -> dict[str, float]:
+    """Margen por jugadores de los partidos pendientes de hoy y mañana, con lo que diga el reporte."""
+    from sportlab.models import nba_ml
+    teams, pending, chances = by_team(reports), [], {}
+    for g in games:
+        if g["state"] != "pre" or g["type"] != 2 or not today.isoformat() <= g["date"] <= (today + timedelta(days=1)).isoformat():
+            continue
+        gid, et = int(g["id"].split("-")[1]), reporte_nba.game_day(g["date"], g["time"], LOCAL)
+        pending.append(nba_ml.Game(gid, et, g["home"], g["away"]))
+        for side in ("home", "away"):
+            known = teams.get(g[side]) or teams.get(g[f"{side}_name"]) or []
+            out, _ = reporte_nba.merge(known, official, et, g[f"{side}_name"])
+            chances[gid, g[side]] = {key(r.player): 1 - miss_probability(r, g["date"]) for r in out}
+    return {f"nba-{i}": m for i, m in nba_ml.forecast(today, pending, chances, key).items()} if pending else {}
 
 
 def learned_nfl(today: date) -> dict:
@@ -399,8 +419,10 @@ def run(out: Path, today: date | None = None, model: dict | None = None, book: d
         official = (tryit("nba reporte oficial", lambda: reporte_nba.fetch(datetime.now(timezone.utc)))
                     if sport == "nba" else None)
         learned = tryit("nfl modelo aprendido", lambda: learned_nfl(today)) if sport == "nfl" else None
+        trial = (tryit("nba por jugadores (a prueba)", lambda: trial_nba(games, reports or [], official, today))
+                 if sport == "nba" else None)
         prior = tryit(f"{sport} temporada anterior", lambda: previous_season(sport, today))
-        partidos += build(sport, games, reports, values, today, prev, prior, model["version"], offers, official, learned)
+        partidos += build(sport, games, reports, values, today, prev, prior, model["version"], offers, official, learned, trial)
 
     historial = []
     for r in prev.values():

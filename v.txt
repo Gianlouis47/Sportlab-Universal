@@ -1,0 +1,502 @@
+5Z Current runner version: '2.338.2'
+##[group]Runner Image Provisioner
+Hosted Compute Agent
+Version: 20261216.650
+Commit: 986ba954cf47196e0e30b8eb79190c7831863610
+Build Date: 2026-12-16T19:58:31Z
+Worker ID: {fcbf0c6e-bd87-4bf4-a50b-afe6af921b0f}
+Region: westus2
+Cloud: Azure
+##[endgroup]
+##[group]Operating System
+Ubuntu
+26.04.1
+LTS
+##[endgroup]
+##[group]Runner Image
+Image: ubuntu-26.04
+Version: 20261220.41.1
+Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261220.41/images/ubuntu/Ubuntu2604-Readme.md
+Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261220.41
+##[endgroup]
+##[group]GITHUB_TOKEN Permissions
+Contents: read
+Metadata: read
+Packages: read
+##[endgroup]
+Secret source: Actions
+Cache mode: write
+Prepare workflow directory
+Prepare all required actions
+Getting action download info
+Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Complete job name: s
+##[group]Run actions/checkout@v4
+with:
+  repository: Gianlouis47/Sportlab-Universal
+  token: ***
+  ssh-strict: true
+  ssh-user: git
+  persist-credentials: true
+  clean: true
+  sparse-checkout-cone-mode: true
+  fetch-depth: 1
+  fetch-tags: false
+  show-progress: true
+  lfs: false
+  submodules: false
+  set-safe-directory: true
+  allow-unsafe-pr-checkout: false
+##[endgroup]
+Syncing repository: Gianlouis47/Sportlab-Universal
+##[group]Getting Git version info
+Working directory is '/home/runner/work/Sportlab-Universal/Sportlab-Universal'
+[command]/usr/bin/git version
+git version 2.56.1
+##[endgroup]
+Temporarily overriding HOME='/home/runner/work/_temp/fccefe72-8095-4576-9ae9-8cedf153d3e3' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/Sportlab-Universal/Sportlab-Universal
+Deleting the contents of '/home/runner/work/Sportlab-Universal/Sportlab-Universal'
+##[group]Initializing the repository
+[command]/usr/bin/git init /home/runner/work/Sportlab-Universal/Sportlab-Universal
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in /home/runner/work/Sportlab-Universal/Sportlab-Universal/.git/
+[command]/usr/bin/git remote add origin https://github.com/Gianlouis47/Sportlab-Universal
+##[endgroup]
+##[group]Disabling automatic garbage collection
+[command]/usr/bin/git config --local gc.auto 0
+##[endgroup]
+##[group]Setting up auth
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+[command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+##[endgroup]
+##[group]Fetching the repository
+[command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +005e7f65441cc1a21692a83fe32f495fb5cf6ee8:refs/remotes/origin/sonda-jugadores
+From https://github.com/Gianlouis47/Sportlab-Universal
+ * [new ref]         005e7f65441cc1a21692a83fe32f495fb5cf6ee8 -> origin/sonda-jugadores
+##[endgroup]
+##[group]Determining the checkout info
+##[endgroup]
+[command]/usr/bin/git sparse-checkout disable
+[command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+##[group]Checking out the ref
+[command]/usr/bin/git checkout --progress --force -B sonda-jugadores refs/remotes/origin/sonda-jugadores
+Switched to a new branch 'sonda-jugadores'
+branch 'sonda-jugadores' set up to track 'origin/sonda-jugadores'.
+##[endgroup]
+[command]/usr/bin/git log -1 --format=%H
+005e7f65441cc1a21692a83fe32f495fb5cf6ee8
+##[group]Run python3 s.py
+[36;1mpython3 s.py[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+## football/leagues/nfl 401873160 None 1823
+  T Total Passing Yards (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Pass Completions (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Passing Touchdowns (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Carries (incl. overtime) jug 6 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Rushing Yards (incl. overtime) jug 6 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Receiving Yards (incl. overtime) jug 13 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Receptions (incl. overtime) jug 13 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Passing Interceptions (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Passing Attempts (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Longest Passing Completion (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Passing Plus Rushing Yards (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Longest Reception (incl. overtime) jug 9 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Rushing Plus Receiving Yards (incl. overtime) jug 3 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Longest Rush (incl. overtime) jug 6 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Kicking Points (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Extra Points Made (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Field Goals Made (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Assists (incl. overtime) jug 11 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Tackles (incl. overtime) jug 11 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Tackles Plus Assists (incl. overtime) jug 11 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Sacks (incl. overtime) jug 6 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T First Touchdown Scorer jug 28 filas [1] ej [[(None, None)], [(None, None)]]
+  T Last Touchdown Scorer jug 28 filas [1] ej [[(None, None)], [(None, None)]]
+  T Anytime Touchdown Scorer jug 28 filas [1] ej [[(None, None)], [(None, None)]]
+  T Player to score 2 or more touchdowns jug 28 filas [1] ej [[(None, None)], [(None, None)]]
+  T Player to score 3 or more touchdowns jug 18 filas [1] ej [[(None, None)], [(None, None)]]
+  T 1st Half Touchdown Scorer jug 28 filas [1] ej [[(None, None)], [(None, None)]]
+  T 1st Quarter Touchdown Scorer jug 28 filas [1] ej [[(None, None)], [(None, None)]]
+  T First Team Touchdown Scorer jug 28 filas [1] ej [[(None, None)], [(None, None)]]
+  T 1st Half Total Passing Yards jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T 1st Half Total Receiving Yards jug 8 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T 1st Half Total Rushing Yards jug 6 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T 1st Quarter Total Passing Yards jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T 1st Quarter Total Receiving Yards jug 8 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T 1st Quarter Total Rushing Yards jug 6 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Passing Yards Milestones jug 2 filas [25, 28] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Receiving Yards Milestones jug 13 filas [8, 9, 10, 13, 14, 15, 16, 17, 20] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Rushing Yards Milestones jug 6 filas [9, 12, 14, 15] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Rushing + Receiving Yards Milestones jug 3 filas [8, 13, 14] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Passing Touchdown Milestones jug 2 filas [4, 5] ej [[(None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None)]]
+  T Interceptions Thrown Milestones jug 2 filas [2, 3] ej [[(None, None), (None, None), (None, None)], [(None, None), (None, None)]]
+  T Passing Attempts Milestones jug 2 filas [13] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Rushing Attempts Milestones jug 6 filas [3, 4, 5, 6, 8, 9] ej [[(None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Receptions Milestones jug 13 filas [3, 4, 5, 7, 8, 9, 10] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Kicking Points Milestones jug 2 filas [5] ej [[(None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Field Goals Made Milestones jug 2 filas [4, 5] ej [[(None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Tackles + Assists Milestones jug 11 filas [7, 8, 9, 10, 11, 12] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Passing Completions Milestones jug 2 filas [9] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Tackles Milestones jug 11 filas [2, 4, 5, 6, 7] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None)]]
+  T Passing + Rushing Yards Milestones jug 2 filas [28, 30] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Sacks Milestones jug 15 filas [1, 2, 3] ej [[(None, None)], [(None, None)]]
+  T Passing Yards Milestones - 1st Quarter jug 2 filas [21, 22] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Rushing Yards Milestones - 1st Quarter jug 6 filas [3, 5, 6, 7, 9, 10] ej [[(None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Receiving Yards Milestones - 1st Quarter jug 8 filas [5, 7, 9, 10] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Passing Yards Milestones - 1st Half jug 2 filas [27, 30] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Rushing Yards Milestones - 1st Half jug 6 filas [5, 6, 9, 10, 11, 12] ej [[(None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Receiving Yards Milestones - 1st Half jug 8 filas [7, 10, 12, 14, 15, 20] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Assists Milestones (Football) jug 11 filas [2, 3, 4, 5, 6, 8] ej [[(None, None), (None, None)], [(None, None), (None, None), (None, None)]]
+## football/leagues/nfl 401873158 None 1790
+  T Total Passing Yards (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Pass Completions (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Passing Touchdowns (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Carries (incl. overtime) jug 5 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Rushing Yards (incl. overtime) jug 6 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Receiving Yards (incl. overtime) jug 13 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Receptions (incl. overtime) jug 13 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Passing Interceptions (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Passing Attempts (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Longest Passing Completion (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Passing Plus Rushing Yards (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Longest Reception (incl. overtime) jug 13 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Rushing Plus Receiving Yards (incl. overtime) jug 3 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Longest Rush (incl. overtime) jug 5 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Kicking Points (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Extra Points Made (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Field Goals Made (incl. overtime) jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Assists (incl. overtime) jug 11 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Tackles (incl. overtime) jug 11 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Tackles Plus Assists (incl. overtime) jug 11 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Total Sacks (incl. overtime) jug 5 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T First Touchdown Scorer jug 24 filas [1] ej [[(None, None)], [(None, None)]]
+  T Last Touchdown Scorer jug 24 filas [1] ej [[(None, None)], [(None, None)]]
+  T Anytime Touchdown Scorer jug 24 filas [1] ej [[(None, None)], [(None, None)]]
+  T Player to score 2 or more touchdowns jug 24 filas [1] ej [[(None, None)], [(None, None)]]
+  T Player to score 3 or more touchdowns jug 15 filas [1] ej [[(None, None)], [(None, None)]]
+  T 1st Half Touchdown Scorer jug 24 filas [1] ej [[(None, None)], [(None, None)]]
+  T 1st Quarter Touchdown Scorer jug 24 filas [1] ej [[(None, None)], [(None, None)]]
+  T First Team Touchdown Scorer jug 24 filas [1] ej [[(None, None)], [(None, None)]]
+  T 1st Half Total Passing Yards jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T 1st Half Total Receiving Yards jug 12 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T 1st Half Total Rushing Yards jug 4 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T 1st Quarter Total Passing Yards jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T 1st Quarter Total Receiving Yards jug 12 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T 1st Quarter Total Rushing Yards jug 4 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Passing Yards Milestones jug 2 filas [27, 29] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Receiving Yards Milestones jug 13 filas [9, 10, 11, 12, 15, 17, 18] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Rushing Yards Milestones jug 6 filas [8, 10, 11, 14, 17] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Rushing + Receiving Yards Milestones jug 3 filas [11, 14, 18] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Passing Touchdown Milestones jug 2 filas [4, 5] ej [[(None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None)]]
+  T Interceptions Thrown Milestones jug 2 filas [2] ej [[(None, None), (None, None)], [(None, None), (None, None)]]
+  T Passing Attempts Milestones jug 2 filas [13] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Rushing Attempts Milestones jug 5 filas [4, 5, 6, 9] ej [[(None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Receptions Milestones jug 13 filas [4, 5, 6, 7, 9, 10] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Kicking Points Milestones jug 2 filas [5] ej [[(None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Field Goals Made Milestones jug 2 filas [4] ej [[(None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None)]]
+  T Tackles + Assists Milestones jug 11 filas [1, 2, 4, 7, 10, 11] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Passing Completions Milestones jug 2 filas [8, 11] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Tackles Milestones jug 11 filas [2, 4, 5, 6] ej [[(None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None)]]
+  T Passing + Rushing Yards Milestones jug 2 filas [29, 30] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Sacks Milestones jug 11 filas [1, 2] ej [[(None, None), (None, None)], [(None, None)]]
+  T Passing Yards Milestones - 1st Quarter jug 2 filas [21, 22] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Rushing Yards Milestones - 1st Quarter jug 5 filas [3, 4, 6, 10] ej [[(None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Receiving Yards Milestones - 1st Quarter jug 12 filas [4, 5, 6, 9, 10] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Passing Yards Milestones - 1st Half jug 2 filas [27, 28] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Rushing Yards Milestones - 1st Half jug 5 filas [5, 6, 8, 12, 16] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Receiving Yards Milestones - 1st Half jug 12 filas [5, 6, 7, 8, 11, 13, 14, 15, 17] ej [[(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None), (None, None)]]
+  T Assists Milestones (Football) jug 11 filas [1, 2, 3, 4, 5, 6, 7] ej [[(None, None), (None, None), (None, None), (None, None)], [(None, None), (None, None), (None, None), (None, None)]]
+R basketball/nba None 18 {"id": "3908845", "uid": "s:40~l:46~a:3908845", "guid": "796e45a0-b375-dfdf-c240-b7550add4966", "alternateIds": {"sdr": "3908845"}, "firstName": "John", "lastName": "Collins", "fullName": "John Collins", "displayName": "John Collins", "shortName": "J. Collins", "weight": 226.0, "displayWeight": "226
+R hockey/nhl None 5 {"position": "Centers", "items": [{"id": "5237802", "uid": "s:70~l:90~a:5237802", "guid": "69549603-81fe-345c-9767-92bec3e4f29a", "alternateIds": {"sdr": "5237802"}, "alternateId": "5237802", "firstName": "Atley", "lastName": "Calvert", "fullName": "Atley Calvert", "displayName": "Atley Calvert", "s
+R football/nfl None 6 {"position": "offense", "items": [{"id": "2576336", "uid": "s:20~l:28~a:2576336", "guid": "8993c23a-a998-ad6b-19aa-0b50bcaadc73", "alternateIds": {"sdr": "2576336"}, "firstName": "Ameer", "lastName": "Abdullah", "fullName": "Ameer Abdullah", "displayName": "Ameer Abdullah", "shortName": "A. Abdullah
+V|Duncan Robinson|Total Points|[["14.5", "-102"], ["14.5", "-125"]]
+V|Kevin Huerter|Total Points|[["10.5", "-115"], ["10.5", "-110"]]
+V|Herbert Jones|Total Points|[["6.5", "-105"], ["6.5", "-122"]]
+V|Michael Porter Jr.|Total Points|[["16.5", "-106"], ["16.5", "-121"]]
+V|Paul Reed|Total Points|[["11.5", "-103"], ["11.5", "-124"]]
+V|Zion Williamson|Total Points|[["22.5", "-111"], ["22.5", "-115"]]
+V|Isaiah Joe|Total Points|[["15.5", "-108"], ["15.5", "-118"]]
+V|Saddiq Bey|Total Points|[["10.5", "-103"], ["10.5", "-124"]]
+V|Jalen Duren|Total Points|[["11.5", "-117"], ["11.5", "-109"]]
+V|Jalen Green|Total Points|[["16.5", "-112"], ["16.5", "-114"]]
+V|Bryce McGowens|Total Points|[["8.5", "-120"], ["8.5", "-106"]]
+V|Ausar Thompson|Total Points|[["11.5", "-116"], ["11.5", "-110"]]
+V|Derik Queen|Total Points|[["9.5", "-116"], ["9.5", "-109"]]
+V|Daniss Jenkins|Total Points|[["14.5", "-108"], ["14.5", "-118"]]
+V|Jeremiah Fears|Total Points|[["15.5", "-118"], ["15.5", "-108"]]
+V|Duncan Robinson|Total Assists|[["2.5", "+102"], ["2.5", "-134"]]
+V|Kevin Huerter|Total Assists|[["3.5", "-113"], ["3.5", "-116"]]
+V|Michael Porter Jr.|Total Assists|[["1.5", "-159"], ["1.5", "+121"]]
+V|Paul Reed|Total Assists|[["2.5", "+139"], ["2.5", "-185"]]
+V|Zion Williamson|Total Assists|[["2.5", "-129"], ["2.5", "-102"]]
+V|Isaiah Joe|Total Assists|[["3.5", "+118"], ["3.5", "-155"]]
+V|Saddiq Bey|Total Assists|[["1.5", "-118"], ["1.5", "-111"]]
+V|Jalen Duren|Total Assists|[["1.5", "-133"], ["1.5", "+101"]]
+V|Jalen Green|Total Assists|[["2.5", "-121"], ["2.5", "-108"]]
+V|Ausar Thompson|Total Assists|[["5.5", "-125"], ["5.5", "-105"]]
+V|Derik Queen|Total Assists|[["1.5", "-165"], ["1.5", "+125"]]
+V|Daniss Jenkins|Total Assists|[["5.5", "+108"], ["5.5", "-142"]]
+V|Jeremiah Fears|Total Assists|[["4.5", "-115"], ["4.5", "-114"]]
+V|Duncan Robinson|Total Rebounds|[["2.5", "-106"], ["2.5", "-124"]]
+V|Kevin Huerter|Total Rebounds|[["3.5", "+130"], ["3.5", "-172"]]
+V|Herbert Jones|Total Rebounds|[["2.5", "+102"], ["2.5", "-135"]]
+V|Michael Porter Jr.|Total Rebounds|[["5.5", "-145"], ["5.5", "+110"]]
+V|Paul Reed|Total Rebounds|[["6.5", "-128"], ["6.5", "-103"]]
+V|Zion Williamson|Total Rebounds|[["5.5", "-107"], ["5.5", "-123"]]
+V|Isaiah Joe|Total Rebounds|[["2.5", "-129"], ["2.5", "-102"]]
+V|Saddiq Bey|Total Rebounds|[["3.5", "+112"], ["3.5", "-147"]]
+V|Jalen Duren|Total Rebounds|[["6.5", "-109"], ["6.5", "-120"]]
+V|Jalen Green|Total Rebounds|[["3.5", "+130"], ["3.5", "-172"]]
+V|Ausar Thompson|Total Rebounds|[["7.5", "-132"], ["7.5", "+100"]]
+V|Derik Queen|Total Rebounds|[["5.5", "-135"], ["5.5", "+102"]]
+V|Daniss Jenkins|Total Rebounds|[["3.5", "+119"], ["3.5", "-156"]]
+V|Jeremiah Fears|Total Rebounds|[["4.5", "+113"], ["4.5", "-149"]]
+V|Khris Middleton|Total Points|[["4.5", "-119"], ["4.5", "-107"]]
+V|Jakob Poeltl|Total Points|[["12.5", "-115"], ["12.5", "-111"]]
+V|Trae Young|Total Points|[["19.5", "-120"], ["19.5", "-106"]]
+V|Deandre Ayton|Total Points|[["6.5", "+112"], ["6.5", "-143"]]
+V|RJ Barrett|Total Points|[["24.5", "-104"], ["24.5", "-122"]]
+V|Immanuel Quickley|Total Points|[["19.5", "-109"], ["19.5", "-117"]]
+V|Jamison Battle|Total Points|[["10.5", "-104"], ["10.5", "-123"]]
+V|Jamal Shead|Total Points|[["11.5", "-103"], ["11.5", "-123"]]
+V|Ja'Kobe Walter|Total Points|[["12.5", "-113"], ["12.5", "-113"]]
+V|Alijah Martin|Total Points|[["8.5", "-108"], ["8.5", "-118"]]
+V|Bub Carrington|Total Points|[["7.5", "-131"], ["7.5", "+103"]]
+V|Collin Murray-Boyles|Total Points|[["16.5", "-105"], ["16.5", "-122"]]
+V|Bilal Coulibaly|Total Points|[["8.5", "-102"], ["8.5", "-124"]]
+V|AJ Dybantsa|Total Points|[["19.5", "-113"], ["19.5", "-113"]]
+V|Allen Graves|Total Points|[["7.5", "-120"], ["7.5", "-106"]]
+V|Alex Sarr|Total Points|[["13.5", "-121"], ["13.5", "-105"]]
+V|Kyshawn George|Total Points|[["17.5", "-102"], ["17.5", "-125"]]
+V|Tre Johnson|Total Points|[["13.5", "+100"], ["13.5", "-128"]]
+V|Khris Middleton|Total Assists|[["1.5", "+114"], ["1.5", "-150"]]
+V|Jakob Poeltl|Total Assists|[["1.5", "-189"], ["1.5", "+143"]]
+V|Trae Young|Total Assists|[["8.5", "-106"], ["8.5", "-124"]]
+V|RJ Barrett|Total Assists|[["4.5", "-162"], ["4.5", "+122"]]
+V|Immanuel Quickley|Total Assists|[["7.5", "+105"], ["7.5", "-139"]]
+V|Jamison Battle|Total Assists|[["1.5", "+178"], ["1.5", "-239"]]
+V|Jamal Shead|Total Assists|[["9.5", "+113"], ["9.5", "-148"]]
+V|Ja'Kobe Walter|Total Assists|[["2.5", "+131"], ["2.5", "-173"]]
+V|Alijah Martin|Total Assists|[["1.5", "-135"], ["1.5", "+103"]]
+V|Bub Carrington|Total Assists|[["2.5", "-115"], ["2.5", "-114"]]
+V|Collin Murray-Boyles|Total Assists|[["3.5", "+125"], ["3.5", "-165"]]
+V|Bilal Coulibaly|Total Assists|[["1.5", "+118"], ["1.5", "-156"]]
+V|AJ Dybantsa|Total Assists|[["3.5", "+112"], ["3.5", "-148"]]
+V|Allen Graves|Total Assists|[["1.5", "+165"], ["1.5", "-221"]]
+V|Alex Sarr|Total Assists|[["1.5", "-112"], ["1.5", "-118"]]
+V|Kyshawn George|Total Assists|[["3.5", "-119"], ["3.5", "-110"]]
+V|Tre Johnson|Total Assists|[["1.5", "-111"], ["1.5", "-119"]]
+V|Khris Middleton|Total Rebounds|[["2.5", "+130"], ["2.5", "-172"]]
+V|Jakob Poeltl|Total Rebounds|[["8.5", "-113"], ["8.5", "-117"]]
+V|Trae Young|Total Rebounds|[["2.5", "-142"], ["2.5", "+107"]]
+V|Deandre Ayton|Total Rebounds|[["5.5", "-122"], ["5.5", "-108"]]
+V|RJ Barrett|Total Rebounds|[["6.5", "+107"], ["6.5", "-141"]]
+V|Immanuel Quickley|Total Rebounds|[["3.5", "-128"], ["3.5", "-103"]]
+V|Jamison Battle|Total Rebounds|[["3.5", "-136"], ["3.5", "+103"]]
+V|Jamal Shead|Total Rebounds|[["2.5", "-125"], ["2.5", "-105"]]
+V|Ja'Kobe Walter|Total Rebounds|[["3.5", "-123"], ["3.5", "-107"]]
+V|Alijah Martin|Total Rebounds|[["3.5", "+128"], ["3.5", "-169"]]
+V|Bub Carrington|Total Rebounds|[["2.5", "+114"], ["2.5", "-151"]]
+V|Collin Murray-Boyles|Total Rebounds|[["7.5", "-121"], ["7.5", "-109"]]
+V|Bilal Coulibaly|Total Rebounds|[["4.5", "+121"], ["4.5", "-160"]]
+V|AJ Dybantsa|Total Rebounds|[["6.5", "-139"], ["6.5", "+106"]]
+V|Allen Graves|Total Rebounds|[["4.5", "-138"], ["4.5", "+105"]]
+V|Alex Sarr|Total Rebounds|[["7.5", "-104"], ["7.5", "-126"]]
+V|Kyshawn George|Total Rebounds|[["4.5", "-128"], ["4.5", "-103"]]
+V|Tre Johnson|Total Rebounds|[["2.5", "-106"], ["2.5", "-124"]]
+V|Paul George|Total Points|[["18.5", "-111"], ["18.5", "-114"]]
+V|Norman Powell|Total Points|[["18.5", "-123"], ["18.5", "-103"]]
+V|Buddy Hield|Total Points|[["7.5", "-109"], ["7.5", "-117"]]
+V|Derrick White|Total Points|[["13.5", "-117"], ["13.5", "-109"]]
+V|Jayson Tatum|Total Points|[["27.5", "-115"], ["27.5", "-111"]]
+V|Payton Pritchard|Total Points|[["15.5", "-116"], ["15.5", "-109"]]
+V|Nic Claxton|Total Points|[["8.5", "-120"], ["8.5", "-106"]]
+V|Mitchell Robinson|Total Points|[["5.5", "-116"], ["5.5", "-110"]]
+V|Tre Jones|Total Points|[["10.5", "+103"], ["10.5", "-131"]]
+V|Neemias Queta|Total Points|[["11.5", "-119"], ["11.5", "-107"]]
+V|Isaac Okoro|Total Points|[["6.5", "-106"], ["6.5", "-121"]]
+V|Baylor Scheierman|Total Points|[["6.5", "-119"], ["6.5", "-107"]]
+V|Matas Buzelis|Total Points|[["13.5", "-106"], ["13.5", "-121"]]
+V|Josh Giddey|Total Points|[["10.5", "-101"], ["10.5", "-126"]]
+V|Caleb Wilson|Total Points|[["11.5", "-112"], ["11.5", "-114"]]
+V|Paul George|Total Assists|[["3.5", "-101"], ["3.5", "-131"]]
+V|Norman Powell|Total Assists|[["1.5", "-173"], ["1.5", "+131"]]
+V|Derrick White|Total Assists|[["4.5", "-152"], ["4.5", "+116"]]
+V|Jayson Tatum|Total Assists|[["6.5", "-121"], ["6.5", "-109"]]
+V|Payton Pritchard|Total Assists|[["4.5", "-115"], ["4.5", "-114"]]
+V|Nic Claxton|Total Assists|[["2.5", "+141"], ["2.5", "-187"]]
+V|Tre Jones|Total Assists|[["4.5", "+113"], ["4.5", "-148"]]
+V|Neemias Queta|Total Assists|[["2.5", "+129"], ["2.5", "-171"]]
+V|Isaac Okoro|Total Assists|[["1.5", "+111"], ["1.5", "-147"]]
+V|Baylor Scheierman|Total Assists|[["1.5", "-108"], ["1.5", "-121"]]
+V|Matas Buzelis|Total Assists|[["1.5", "-171"], ["1.5", "+129"]]
+V|Josh Giddey|Total Assists|[["7.5", "-103"], ["7.5", "-128"]]
+V|Caleb Wilson|Total Assists|[["1.5", "+101"], ["1.5", "-132"]]
+V|Paul George|Total Rebounds|[["4.5", "-123"], ["4.5", "-107"]]
+V|Norman Powell|Total Rebounds|[["2.5", "-105"], ["2.5", "-126"]]
+V|Derrick White|Total Rebounds|[["3.5", "-118"], ["3.5", "-112"]]
+V|Jayson Tatum|Total Rebounds|[["7.5", "-105"], ["7.5", "-126"]]
+V|Payton Pritchard|Total Rebounds|[["2.5", "-129"], ["2.5", "-102"]]
+V|Nic Claxton|Total Rebounds|[["6.5", "-126"], ["6.5", "-104"]]
+V|Mitchell Robinson|Total Rebounds|[["6.5", "-118"], ["6.5", "-111"]]
+V|Tre Jones|Total Rebounds|[["2.5", "+106"], ["2.5", "-139"]]
+V|Neemias Queta|Total Rebounds|[["7.5", "-119"], ["7.5", "-110"]]
+V|Isaac Okoro|Total Rebounds|[["2.5", "+103"], ["2.5", "-136"]]
+V|Baylor Scheierman|Total Rebounds|[["3.5", "-120"], ["3.5", "-109"]]
+V|Matas Buzelis|Total Rebounds|[["4.5", "-133"], ["4.5", "+101"]]
+V|Josh Giddey|Total Rebounds|[["6.5", "-114"], ["6.5", "-115"]]
+V|Caleb Wilson|Total Rebounds|[["3.5", "-160"], ["3.5", "+121"]]
+V|Kentavious Caldwell-Pope|Total Points|[["5.5", "-109"], ["5.5", "-117"]]
+V|Devin Booker|Total Points|[["29.5", "-121"], ["29.5", "-105"]]
+V|Dejounte Murray|Total Points|[["14.5", "-104"], ["14.5", "-122"]]
+V|Dean Wade|Total Points|[["3.5", "-125"], ["3.5", "-102"]]
+V|Jaylen Brown|Total Points|[["23.5", "-103"], ["23.5", "-124"]]
+V|Miles Bridges|Total Points|[["17.5", "-101"], ["17.5", "-126"]]
+V|Jordan Goodwin|Total Points|[["8.5", "-112"], ["8.5", "-114"]]
+V|Collin Gillespie|Total Points|[["10.5", "-107"], ["10.5", "-119"]]
+V|Anfernee Simons|Total Points|[["9.5", "+100"], ["9.5", "-128"]]
+V|Tyrese Maxey|Total Points|[["26.5", "-124"], ["26.5", "-102"]]
+V|Oso Ighodaro|Total Points|[["5.5", "-115"], ["5.5", "-111"]]
+V|Dominick Barlow|Total Points|[["8.5", "-108"], ["8.5", "-118"]]
+V|Ryan Dunn|Total Points|[["5.5", "-116"], ["5.5", "-110"]]
+V|Adem Bona|Total Points|[["4.5", "-122"], ["4.5", "-104"]]
+V|VJ Edgecombe|Total Points|[["15.5", "-113"], ["15.5", "-113"]]
+V|Khaman Maluach|Total Points|[["7.5", "-135"], ["7.5", "+106"]]
+V|Kentavious Caldwell-Pope|Total Assists|[["1.5", "+110"], ["1.5", "-144"]]
+V|Devin Booker|Total Assists|[["4.5", "-157"], ["4.5", "+119"]]
+V|Dejounte Murray|Total Assists|[["4.5", "+113"], ["4.5", "-148"]]
+V|Jaylen Brown|Total Assists|[["3.5", "-132"], ["3.5", "+100"]]
+V|Miles Bridges|Total Assists|[["2.5", "-103"], ["2.5", "-127"]]
+V|Jordan Goodwin|Total Assists|[["2.5", "+126"], ["2.5", "-167"]]
+V|Collin Gillespie|Total Assists|[["3.5", "+101"], ["3.5", "-133"]]
+V|Tyrese Maxey|Total Assists|[["5.5", "-123"], ["5.5", "-107"]]
+V|Oso Ighodaro|Total Assists|[["2.5", "+140"], ["2.5", "-186"]]
+V|Ryan Dunn|Total Assists|[["1.5", "+113"], ["1.5", "-149"]]
+V|VJ Edgecombe|Total Assists|[["4.5", "-107"], ["4.5", "-122"]]
+V|Khaman Maluach|Total Assists|[["1.5", "+175"], ["1.5", "-235"]]
+V|Kentavious Caldwell-Pope|Total Rebounds|[["2.5", "-103"], ["2.5", "-128"]]
+V|Devin Booker|Total Rebounds|[["3.5", "-102"], ["3.5", "-129"]]
+V|Dejounte Murray|Total Rebounds|[["3.5", "-152"], ["3.5", "+115"]]
+V|Dean Wade|Total Rebounds|[["4.5", "+115"], ["4.5", "-152"]]
+V|Jaylen Brown|Total Rebounds|[["5.5", "-121"], ["5.5", "-108"]]
+V|Miles Bridges|Total Rebounds|[["6.5", "-101"], ["6.5", "-130"]]
+V|Jordan Goodwin|Total Rebounds|[["4.5", "-127"], ["4.5", "-103"]]
+V|Collin Gillespie|Total Rebounds|[["2.5", "-171"], ["2.5", "+129"]]
+V|Tyrese Maxey|Total Rebounds|[["3.5", "+107"], ["3.5", "-141"]]
+V|Oso Ighodaro|Total Rebounds|[["4.5", "-125"], ["4.5", "-105"]]
+V|Dominick Barlow|Total Rebounds|[["4.5", "-124"], ["4.5", "-106"]]
+V|Ryan Dunn|Total Rebounds|[["4.5", "-135"], ["4.5", "+103"]]
+V|Adem Bona|Total Rebounds|[["6.5", "+107"], ["6.5", "-142"]]
+V|VJ Edgecombe|Total Rebounds|[["5.5", "-105"], ["5.5", "-125"]]
+V|Khaman Maluach|Total Rebounds|[["7.5", "-119"], ["7.5", "-110"]]
+V|Josh Hart|Total Points|[["8.5", "-124"], ["8.5", "-103"]]
+V|Svi Mykhailiuk|Total Points|[["7.5", "-109"], ["7.5", "-117"]]
+V|Karl-Anthony Towns|Total Points|[["21.5", "-102"], ["21.5", "-125"]]
+V|Mikal Bridges|Total Points|[["14.5", "-112"], ["14.5", "-114"]]
+V|Landry Shamet|Total Points|[["9.5", "+101"], ["9.5", "-129"]]
+V|Jalen Brunson|Total Points|[["27.5", "-112"], ["27.5", "-113"]]
+V|OG Anunoby|Total Points|[["15.5", "-126"], ["15.5", "-101"]]
+V|Lauri Markkanen|Total Points|[["19.5", "-120"], ["19.5", "-106"]]
+V|Jaren Jackson Jr.|Total Points|[["12.5", "-110"], ["12.5", "-116"]]
+V|Jaxson Hayes|Total Points|[["8.5", "-103"], ["8.5", "-124"]]
+V|Cam Thomas|Total Points|[["10.5", "-128"], ["10.5", "+100"]]
+V|Keyonte George|Total Points|[["18.5", "-111"], ["18.5", "-115"]]
+V|Ace Bailey|Total Points|[["13.5", "-111"], ["13.5", "-115"]]
+V|Brice Sensabaugh|Total Points|[["7.5", "-131"], ["7.5", "+102"]]
+V|Josh Hart|Total Assists|[["5.5", "+111"], ["5.5", "-147"]]
+V|Karl-Anthony Towns|Total Assists|[["3.5", "-124"], ["3.5", "-106"]]
+V|Mikal Bridges|Total Assists|[["2.5", "-171"], ["2.5", "+129"]]
+V|Landry Shamet|Total Assists|[["1.5", "-117"], ["1.5", "-112"]]
+V|Jalen Brunson|Total Assists|[["6.5", "-110"], ["6.5", "-120"]]
+V|OG Anunoby|Total Assists|[["2.5", "+138"], ["2.5", "-183"]]
+V|Lauri Markkanen|Total Assists|[["1.5", "-161"], ["1.5", "+122"]]
+V|Cam Thomas|Total Assists|[["2.5", "-127"], ["2.5", "-104"]]
+V|Keyonte George|Total Assists|[["8.5", "-105"], ["8.5", "-126"]]
+V|Ace Bailey|Total Assists|[["1.5", "-114"], ["1.5", "-116"]]
+V|Josh Hart|Total Rebounds|[["7.5", "+105"], ["7.5", "-138"]]
+V|Svi Mykhailiuk|Total Rebounds|[["2.5", "-103"], ["2.5", "-128"]]
+V|Karl-Anthony Towns|Total Rebounds|[["13.5", "+104"], ["13.5", "-137"]]
+V|Mikal Bridges|Total Rebounds|[["3.5", "-116"], ["3.5", "-113"]]
+V|Landry Shamet|Total Rebounds|[["2.5", "+128"], ["2.5", "-170"]]
+V|Jalen Brunson|Total Rebounds|[["2.5", "-170"], ["2.5", "+129"]]
+V|OG Anunoby|Total Rebounds|[["5.5", "+109"], ["5.5", "-144"]]
+V|Lauri Markkanen|Total Rebounds|[["6.5", "-135"], ["6.5", "+103"]]
+V|Jaren Jackson Jr.|Total Rebounds|[["4.5", "-101"], ["4.5", "-130"]]
+V|Jaxson Hayes|Total Rebounds|[["5.5", "-117"], ["5.5", "-112"]]
+V|Cam Thomas|Total Rebounds|[["2.5", "+142"], ["2.5", "-188"]]
+V|Keyonte George|Total Rebounds|[["3.5", "-127"], ["3.5", "-103"]]
+V|Ace Bailey|Total Rebounds|[["5.5", "+114"], ["5.5", "-150"]]
+V|Kevin Durant|Total Points|[["21.5", "-114"], ["21.5", "-112"]]
+V|Georges Niang|Total Points|[["7.5", "-101"], ["7.5", "-127"]]
+V|Marcus Smart|Total Points|[["10.5", "-103"], ["10.5", "-124"]]
+V|Brandon Williams|Total Points|[["13.5", "-123"], ["13.5", "-103"]]
+V|Charles Bassey|Total Points|[["11.5", "-114"], ["11.5", "-112"]]
+V|Jabari Smith Jr.|Total Points|[["16.5", "-101"], ["16.5", "-127"]]
+V|Tari Eason|Total Points|[["12.5", "-101"], ["12.5", "-126"]]
+V|Amen Thompson|Total Points|[["17.5", "-110"], ["17.5", "-116"]]
+V|Brandin Podziemski|Total Points|[["16.5", "-108"], ["16.5", "-119"]]
+V|Reed Sheppard|Total Points|[["13.5", "-121"], ["13.5", "-105"]]
+V|Alperen Sengun|Total Points|[["22.5", "-123"], ["22.5", "-104"]]
+V|Will Richard|Total Points|[["6.5", "-115"], ["6.5", "-110"]]
+V|Gui Santos|Total Points|[["10.5", "-123"], ["10.5", "-103"]]
+V|Yaxel Lendeborg|Total Points|[["18.5", "-114"], ["18.5", "-112"]]
+V|Kevin Durant|Total Assists|[["4.5", "+110"], ["4.5", "-145"]]
+V|Marcus Smart|Total Assists|[["3.5", "-161"], ["3.5", "+122"]]
+V|Brandon Williams|Total Assists|[["3.5", "+127"], ["3.5", "-167"]]
+V|Amen Thompson|Total Assists|[["4.5", "-119"], ["4.5", "-110"]]
+V|Brandin Podziemski|Total Assists|[["4.5", "-107"], ["4.5", "-123"]]
+V|Reed Sheppard|Total Assists|[["3.5", "+113"], ["3.5", "-149"]]
+V|Alperen Sengun|Total Assists|[["6.5", "-139"], ["6.5", "+106"]]
+V|Will Richard|Total Assists|[["1.5", "+103"], ["1.5", "-136"]]
+V|Gui Santos|Total Assists|[["2.5", "-159"], ["2.5", "+120"]]
+V|Yaxel Lendeborg|Total Assists|[["5.5", "+115"], ["5.5", "-152"]]
+V|Kevin Durant|Total Rebounds|[["4.5", "-102"], ["4.5", "-129"]]
+V|Georges Niang|Total Rebounds|[["2.5", "+107"], ["2.5", "-141"]]
+V|Marcus Smart|Total Rebounds|[["2.5", "-139"], ["2.5", "+105"]]
+V|Brandon Williams|Total Rebounds|[["2.5", "-104"], ["2.5", "-126"]]
+V|Charles Bassey|Total Rebounds|[["8.5", "-122"], ["8.5", "-108"]]
+V|Jabari Smith Jr.|Total Rebounds|[["6.5", "-116"], ["6.5", "-113"]]
+V|Tari Eason|Total Rebounds|[["6.5", "+105"], ["6.5", "-138"]]
+V|Amen Thompson|Total Rebounds|[["7.5", "-107"], ["7.5", "-123"]]
+V|Brandin Podziemski|Total Rebounds|[["4.5", "-108"], ["4.5", "-122"]]
+V|Reed Sheppard|Total Rebounds|[["2.5", "-137"], ["2.5", "+104"]]
+V|Alperen Sengun|Total Rebounds|[["9.5", "-102"], ["9.5", "-129"]]
+V|Will Richard|Total Rebounds|[["2.5", "-109"], ["2.5", "-121"]]
+V|Gui Santos|Total Rebounds|[["4.5", "+109"], ["4.5", "-144"]]
+V|Yaxel Lendeborg|Total Rebounds|[["6.5", "-101"], ["6.5", "-130"]]
+Post job cleanup.
+[command]/usr/bin/git version
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/eb20cfb4-79fc-496e-9486-4abae33da402' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/Sportlab-Universal/Sportlab-Universal
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+http.https://github.com/.extraheader
+[command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Cleaning up orphan processes
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

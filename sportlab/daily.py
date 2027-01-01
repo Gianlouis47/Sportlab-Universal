@@ -195,17 +195,18 @@ def starter_impact(goalie: str, team: list[tuple[str, int, int]],
                        (sum(x[1] for x in team), sum(x[2] for x in team)))
 
 
-def nhl_values(season: int, teams: set[str]) -> tuple[dict, dict, dict]:
+def nhl_values(season: int, teams: set[str]) -> tuple[dict, dict, dict, dict]:
     """Produccion de cada jugador CON su equipo actual, que es lo que el equipo pierde."""
-    sk, go = {}, {}
+    sk, go, ids = {}, {}, {}
     for t in sorted(teams):
         d = json.loads(get(NHL_CLUB.format(team=NHL_TEAM.get(t, t), s=f"{season - 1}{season}")))
         name = lambda p: key(f"{p['firstName']['default']} {p['lastName']['default']}")
         for p in d["skaters"]:
             # La posicion separa homonimos: Vancouver tiene dos Elias Pettersson.
-            sk[(name(p), t, p["positionCode"] == "D")] = (p["gamesPlayed"], p["goals"], p["assists"])
+            who = (name(p), t, p["positionCode"] == "D")
+            sk[who], ids[who] = (p["gamesPlayed"], p["goals"], p["assists"]), p["playerId"]
         go[t] = [(name(p), p["shotsAgainst"], p["goalsAgainst"]) for p in d["goalies"]]
-    return sk, go, nhl_previous_goalies(season)
+    return sk, go, nhl_previous_goalies(season), ids
 
 
 def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day: str,
@@ -223,7 +224,7 @@ def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day
             if v:
                 imp = nba_absence(r.player, *v, form.games, p)
         elif sport == "nhl" and values:
-            sk, go, _ = values
+            sk, go, *_ = values
             team = go.get(form.name, [])
             known = True
             if r.position == "G":
@@ -323,7 +324,15 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                 ia, sa = impacts(sport, a, out_a, values, day, g.get("goalies", (None, None))[1])
                 p = project(sport, h, a, league, absences={h.name: ih, a.name: ia},
                             market_handicap=g["mkt_handicap"], prices_observed=g["mkt_total"] is not None)
-                if ml := (learned or {}).get((reporte_nba.game_day(day, g["time"], LOCAL), g["away"], g["home"])):
+                if sport == "nhl":
+                    p = nhl_total(p, project(sport, h, a, league, absences={t.name: [x for x in imp if not x.scored]
+                                                                            for t, imp in ((h, ih), (a, ia))}))
+                    better = learned and learned.adjust(
+                        p, tuple(NHL_TEAM.get(t.name, t.name) for t in (h, a)), (h.games, a.games),
+                        tuple(nhl_chances(t.name, out, values, day) for t, out in ((h, out_h), (a, out_a))))
+                    if better:
+                        p, row["aprendido"] = better, True
+                elif ml := (learned or {}).get((reporte_nba.game_day(day, g["time"], LOCAL), g["away"], g["home"])):
                     p = replace(p, home_score=(ml.total + ml.margin) / 2, away_score=(ml.total - ml.margin) / 2)
                     row["aprendido"] = True
                     for x in sh + sa:       # el modelo ya vio el parte semanal de los dos equipos
@@ -353,6 +362,23 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
     return rows
 
 
+def nhl_total(p, complete):
+    """La diferencia de `p` con el total de `complete`, que no resta a los patinadores que faltan.
+
+    Medido el 1-ene-2027 en 3,914 partidos: restarlos deja el total 0.54 goles corto; sin restarlos
+    el sesgo es -0.01 y el error baja en las cuatro temporadas (99.8 %). La forma del equipo ya trae
+    las bajas de todo el año y el que entra tambien anota.
+    """
+    return replace(p, home_score=(complete.total + p.margin) / 2, away_score=(complete.total - p.margin) / 2)
+
+
+def nhl_chances(team: str, reports: list[InjuryReport], values, day: str) -> dict[int, float]:
+    """Probabilidad de jugar de cada patinador del parte, por su numero de la NHL."""
+    ids = values[3] if values else {}
+    return {ids[who]: 1 - miss_probability(r, day) for r in reports
+            if (who := (key(r.player), team, r.position == "D")) in ids}
+
+
 def trial_nba(games: list[dict], reports: list[InjuryReport], official, today: date) -> dict[str, float]:
     """Margen por jugadores de los partidos pendientes de hoy y mañana, con lo que diga el reporte."""
     from sportlab.models import nba_ml
@@ -373,6 +399,11 @@ def learned_nfl(today: date) -> dict:
     """Se importa aqui porque pandas y scikit-learn tardan y solo hacen falta en NFL."""
     from sportlab.models import nfl_ml
     return nfl_ml.forecast(today)
+
+
+def learned_nhl(today: date):
+    from sportlab.models import nhl_ml
+    return nhl_ml.load(today)
 
 
 def model_state(calibration: Path | None, report: Path | None) -> dict:
@@ -418,7 +449,8 @@ def run(out: Path, today: date | None = None, model: dict | None = None, book: d
             values = tryit("nhl valor de jugadores", lambda: nhl_values(season, pending))
         official = (tryit("nba reporte oficial", lambda: reporte_nba.fetch(datetime.now(timezone.utc)))
                     if sport == "nba" else None)
-        learned = tryit("nfl modelo aprendido", lambda: learned_nfl(today)) if sport == "nfl" else None
+        learned = (tryit("nfl modelo aprendido", lambda: learned_nfl(today)) if sport == "nfl" else
+                   tryit("nhl alineaciones", lambda: learned_nhl(today)) if sport == "nhl" else None)
         trial = (tryit("nba por jugadores (a prueba)", lambda: trial_nba(games, reports or [], official, today))
                  if sport == "nba" else None)
         prior = tryit(f"{sport} temporada anterior", lambda: previous_season(sport, today))

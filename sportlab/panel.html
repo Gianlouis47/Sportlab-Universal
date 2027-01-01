@@ -52,11 +52,12 @@ const D=JSON.parse(document.getElementById('d').textContent),$=i=>document.getEl
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=x=>(100*x).toFixed(0)+'%',sg=x=>x>0?'+'+x:x===0?'PK':String(x);
 const day=s=>new Date(s+'T12:00').toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long'});
 const hora=t=>{const[h,m]=t.split(':');return (h%12||12)+':'+m+(h<12?' a. m.':' p. m.')};
-const dias=[...new Set(D.partidos.map(p=>p.date))];let S={dia:dias.includes(D.hoy)?D.hoy:dias[0]||'res',liga:'todas'};
+const HOY=new Date().toLocaleDateString('en-CA',{timeZone:'America/Santo_Domingo'}),HORAS=(Date.now()-new Date(D.generado))/36e5;
+const dias=[...new Set(D.partidos.map(p=>p.date))];let S={dia:dias.includes(HOY)?HOY:dias.filter(d=>d<HOY).pop()||dias[0]||'res',liga:'todas'};
 const N={nhl:'NHL',nba:'NBA',nfl:'NFL'};
 $('gen').textContent='Análisis del '+day(D.generado.slice(0,10))+', '+hora(D.generado.slice(11,16))+' (hora dominicana)';
 const L=D.lineas;$('gen').textContent+=L?.juegos?`. Líneas de appuesta.do leídas a las ${hora(L.leido.slice(11,16))} en ${L.juegos} ${L.juegos===1?'juego':'juegos'}`:'. Líneas de ESPN: hoy no se ha leído appuesta.do';
-const mal=Object.entries(D.fuentes).filter(f=>f[1]!=='ok'&&!f[1].startsWith('sin lectura')).map(f=>f[0]);$('fu').textContent=mal.length?'No se pudo leer: '+mal.join(', '):'';
+const mal=Object.entries(D.fuentes).filter(f=>f[1]!=='ok'&&!f[1].startsWith('sin lectura')).map(f=>f[0]);$('fu').textContent=[HORAS>15?`Estos datos tienen ${Math.floor(HORAS)} horas: la actualización automática no ha entrado. Confirma bajas y líneas antes de usarlos`:'',mal.length?'No se pudo leer: '+mal.join(', '):''].filter(Boolean).join('. ');
 const ES={'out':'Fuera','doubtful':'Poco probable','questionable':'En duda','probable':'Probable','day-to-day':'Día a día','injured reserve':'Lista de lesionados','suspension':'Suspendido'};
 const estado=b=>ES[b.estado.toLowerCase()]||b.estado,fecha=s=>s.slice(8)+'/'+s.slice(5,7),V={};
 const ver=(g,k,n,t)=>n?`<button class="mas" data-ver="${k}" data-id="${esc(g.id)}">${V[g.id+k]?'Ver menos':t}</button>`:'';
@@ -109,7 +110,7 @@ function pruebaRes(){const l=[...D.historial,...D.partidos].filter(x=>x.a_prueba
  const local=x=>x.hs>x.as,ok=l.filter(x=>(x.a_prueba.gana_local>=.5)===local(x)).length,s=f=>l.reduce((a,x)=>a-Math.log(Math.max(local(x)?f(x):1-f(x),1e-6)),0)/l.length;
  return `<h2>Modelo por jugadores de NBA, a prueba</h2><p class="dim">Acertó ${ok} de ${l.length}; el pronóstico principal, ${l.filter(x=>x.nota.acerto).length}. Sorpresa media (menos es mejor): ${s(x=>x.a_prueba.gana_local).toFixed(3)} contra ${s(x=>x.proy.gana_local).toFixed(3)}.</p>`}
 function nav(id,k,o){$(id).innerHTML=o.map(([v,t])=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${t}</button>`).join('')}
-function draw(){nav('dias','dia',[...dias.map(d=>[d,(d===D.hoy?'Hoy, ':'Mañana, ')+day(d).split(', ').pop()]),['res','Resultados']]);
+function draw(){nav('dias','dia',[...dias.map(d=>[d,(d===HOY?'Hoy, ':d===D.hoy?'':D.hoy===HOY?'Mañana, ':'')+day(d).split(', ').pop()]),['res','Resultados']]);
  nav('ligas','liga',[['todas','Todas'],...Object.entries(N)]);
  if(S.dia==='res')return $('m').innerHTML=res()+pruebaRes()+abRes()+modelo();
  const g=D.partidos.filter(p=>p.date===S.dia&&(S.liga==='todas'||p.sport===S.liga));

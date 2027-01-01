@@ -1,23 +1,15 @@
-# 2027-01-01T04:59:09
-import json,urllib.request,time
-from datetime import datetime,timedelta
+# 2027-01-01T05:02:29
+import json,urllib.request
 def j(u):
-    for i in range(4):
-        try: return json.load(urllib.request.urlopen(u,timeout=40))
-        except Exception as e: err=e; time.sleep(2)
-    print('OUT ERR',u,err); return {'events':[]}
-for s in range(2022,2027):
-    for y,m in [(s,10),(s,11),(s,12)]+([(s+1,k) for k in(1,2,3,4)] if s<2026 else []):
-        for e in j(f'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?limit=1000&dates={y}{m:02d}')['events']:
-            c=e['competitions'][0]; t={x['homeAway']:x for x in c['competitors']}
-            if (e.get('season')or{}).get('type')==2 and e['status']['type'].get('completed'):
-                print('OUT G',s,e['date'],e['id'],t['home']['team'].get('abbreviation'),t['away']['team'].get('abbreviation'),t['home'].get('score'),t['away'].get('score'))
-S='https://site.api.espn.com/apis/site/v2/sports/'
-for p in('football/nfl','hockey/nhl','basketball/nba'):
-    for e in j(f'{S}{p}/scoreboard?dates=20261231')['events']:
-        c=e['competitions'][0]; print('OUT F',p[-3:],e['id'],[(x['team']['abbreviation'],x.get('score')) for x in c['competitors']],e['status']['type']['shortDetail'])
-        if p.endswith('nfl'):
-            for t in j(f"{S}{p}/summary?event={e['id']}").get('boxscore',{}).get('players',[]):
-                for z in t['statistics']:
-                    if z['name'] in('passing','receiving'):
-                        for a in z['athletes']: print('OUT N',t['team']['abbreviation'],z['name'],a['athlete']['displayName'],dict(zip(z['labels'],a['stats'])))
+    try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'sportlab'}),timeout=30))
+    except Exception as e: return {'err':str(e)}
+W='https://api-web.nhle.com/v1/'
+s=j(W+'schedule/2026-12-31'); g=s['gameWeek'][0]['games'][0]; i=g['id']; print('OUT juego',i,g['awayTeam']['abbrev'],g['homeTeam']['abbrev'],[k for k in g])
+r=j(W+f'gamecenter/{i}/right-rail'); print('OUT rail',list(r)); print('OUT info',json.dumps(r.get('gameInfo'))[:1500])
+b=j(W+f'gamecenter/{i}/boxscore'); p=b['playerByGameStats']['homeTeam']; print('OUT box',list(p),json.dumps(p['forwards'][0]),json.dumps(p['goalies'][0]))
+l=j(W+f'gamecenter/{i}/landing'); print('OUT land',list(l), json.dumps(l.get('matchup'))[:200])
+n=j(W+'partner-game/US/now'); print('OUT partner',list(n),json.dumps(n)[:900])
+s=j(W+'schedule/2027-01-01'); g=s['gameWeek'][0]['games'][0]; i=g['id']; r=j(W+f'gamecenter/{i}/right-rail'); print('OUT pre',i,g['gameState'],list(r),json.dumps(r.get('gameInfo'))[:500]); l=j(W+f'gamecenter/{i}/landing'); print('OUT preland',list(l),json.dumps(l.get('matchup'))[:1200])
+for y in('2022020100','2023020100'): r=j(W+f'gamecenter/{y}/right-rail'); print('OUT viejo',y,json.dumps(r.get('gameInfo'))[:700])
+q=j('https://api.nhle.com/stats/rest/en/skater/summary?isAggregate=false&isGame=true&start=0&limit=2&cayenneExp=seasonId=20252026%20and%20gameTypeId=2'); print('OUT rest',q.get('total'),json.dumps(q.get('data'))[:900],q.get('err'))
+q=j('https://api.nhle.com/stats/rest/en/skater/timeonice?isAggregate=false&isGame=true&start=0&limit=1&cayenneExp=seasonId=20252026%20and%20gameTypeId=2'); print('OUT toi',q.get('total'),json.dumps(q.get('data'))[:900],q.get('err'))

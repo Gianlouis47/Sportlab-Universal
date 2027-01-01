@@ -1,0 +1,10 @@
+{
+  "name": "SportLab",
+  "short_name": "SportLab",
+  "lang": "es",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080b11",
+  "theme_color": "#080b11",
+  "icons": [{ "src": "/icono.png", "sizes": "512x512", "type": "image/png" }]
+}

@@ -1,8 +1,8 @@
-# 2027-01-01T05:42:38
+# 2027-01-01T05:43:31
 import json,time,sys,urllib.request as u
 from datetime import date,timedelta
 from concurrent.futures import ThreadPoolExecutor
-CFG=[('mlb', 'baseball', 2024, 3), ('mlb', 'baseball', 2024, 4), ('mlb', 'baseball', 2024, 5), ('mlb', 'baseball', 2024, 6), ('mlb', 'baseball', 2024, 7), ('mlb', 'baseball', 2024, 8), ('mlb', 'baseball', 2024, 9), ('mlb', 'baseball', 2024, 10), ('mlb', 'baseball', 2025, 3), ('mlb', 'baseball', 2025, 4), ('mlb', 'baseball', 2025, 5), ('mlb', 'baseball', 2025, 6), ('mlb', 'baseball', 2025, 7), ('mlb', 'baseball', 2025, 8), ('mlb', 'baseball', 2025, 9), ('mlb', 'baseball', 2025, 10), ('mlb', 'baseball', 2026, 3), ('mlb', 'baseball', 2026, 4), ('mlb', 'baseball', 2026, 5), ('mlb', 'baseball', 2026, 6), ('mlb', 'baseball', 2026, 7), ('mlb', 'baseball', 2026, 8), ('mlb', 'baseball', 2026, 9), ('mlb', 'baseball', 2026, 10)]
+CFG=[('mlb', 'baseball', 2022, 3), ('mlb', 'baseball', 2022, 4), ('mlb', 'baseball', 2022, 5), ('mlb', 'baseball', 2022, 6), ('mlb', 'baseball', 2022, 7), ('mlb', 'baseball', 2022, 8), ('mlb', 'baseball', 2022, 9), ('mlb', 'baseball', 2022, 10), ('mlb', 'baseball', 2023, 3), ('mlb', 'baseball', 2023, 4), ('mlb', 'baseball', 2023, 5), ('mlb', 'baseball', 2023, 6), ('mlb', 'baseball', 2023, 7), ('mlb', 'baseball', 2023, 8), ('mlb', 'baseball', 2023, 9), ('mlb', 'baseball', 2023, 10)]
 def get(x):
     for k in range(5):
         try: return json.loads(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0'}),timeout=40).read())

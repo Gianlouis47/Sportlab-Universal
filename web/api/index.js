@@ -10,7 +10,7 @@ const SEGURIDAD = {
   'Referrer-Policy': 'no-referrer',
 };
 
-const CABECERA = `<link rel="icon" href="/icono.png"><link rel="apple-touch-icon" href="/icono.png"><link rel="manifest" href="/manifest.webmanifest">
+const CABECERA = `<link rel="icon" href="/icono.png"><link rel="apple-touch-icon" href="/icono.png"><link rel="manifest" crossorigin="use-credentials" href="/manifest.webmanifest">
 </head>`;
 
 // Al volver a la pestaña despues de un rato se traen los datos nuevos; mientras se lee, la pagina no se mueve.

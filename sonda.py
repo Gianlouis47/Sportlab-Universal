@@ -1,8 +1,8 @@
-# 2027-01-01T05:44:37
+# 2027-01-01T05:45:18
 import json,time,sys,urllib.request as u
 from datetime import date,timedelta
 from concurrent.futures import ThreadPoolExecutor
-CFG=[('nhl', 'hockey', 2022, 9), ('nhl', 'hockey', 2022, 10), ('nhl', 'hockey', 2022, 11), ('nhl', 'hockey', 2022, 12), ('nhl', 'hockey', 2023, 1), ('nhl', 'hockey', 2023, 2), ('nhl', 'hockey', 2023, 3), ('nhl', 'hockey', 2023, 4), ('nhl', 'hockey', 2023, 9), ('nhl', 'hockey', 2023, 10), ('nhl', 'hockey', 2023, 11), ('nhl', 'hockey', 2023, 12), ('nhl', 'hockey', 2024, 1), ('nhl', 'hockey', 2024, 2), ('nhl', 'hockey', 2024, 3), ('nhl', 'hockey', 2024, 4), ('nhl', 'hockey', 2024, 9), ('nhl', 'hockey', 2024, 10), ('nhl', 'hockey', 2024, 11), ('nhl', 'hockey', 2024, 12), ('nhl', 'hockey', 2025, 1), ('nhl', 'hockey', 2025, 2), ('nhl', 'hockey', 2025, 3), ('nhl', 'hockey', 2025, 4)]
+CFG=[('nba', 'basketball', 2022, 9), ('nba', 'basketball', 2022, 10), ('nba', 'basketball', 2022, 11), ('nba', 'basketball', 2022, 12), ('nba', 'basketball', 2023, 1), ('nba', 'basketball', 2023, 2), ('nba', 'basketball', 2023, 3), ('nba', 'basketball', 2023, 4), ('nba', 'basketball', 2023, 9), ('nba', 'basketball', 2023, 10), ('nba', 'basketball', 2023, 11), ('nba', 'basketball', 2023, 12), ('nba', 'basketball', 2024, 1), ('nba', 'basketball', 2024, 2), ('nba', 'basketball', 2024, 3), ('nba', 'basketball', 2024, 4), ('nba', 'basketball', 2024, 9), ('nba', 'basketball', 2024, 10), ('nba', 'basketball', 2024, 11), ('nba', 'basketball', 2024, 12), ('nba', 'basketball', 2025, 1), ('nba', 'basketball', 2025, 2), ('nba', 'basketball', 2025, 3), ('nba', 'basketball', 2025, 4)]
 def get(x):
     for k in range(5):
         try: return json.loads(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0'}),timeout=40).read())

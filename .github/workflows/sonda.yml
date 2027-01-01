@@ -1,0 +1,8 @@
+name: sonda-jugadores
+on: push
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 s.py

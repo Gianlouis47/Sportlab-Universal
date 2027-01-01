@@ -1,7 +1,7 @@
-# 2027-01-01T05:46:18
+# 2027-01-01T05:48:13
 import json,time,zlib,base64,sys,urllib.request as u
 from concurrent.futures import ThreadPoolExecutor
-YEARS=(2021,2022,2023)
+YEARS=(2024,2025,2026)
 def get(x):
     for k in range(5):
         try: return json.loads(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read())

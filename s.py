@@ -9,11 +9,11 @@ def props(sp,i):
     for n in range(2,(a.get('pageCount') or 1)+1): out+=get(b+str(n)).get('items',[])
     return out,a.get('error')
 aid=lambda y:y['athlete']['$ref'].split('athletes/')[1].split('?')[0]
-for sp,ids in (('basketball/leagues/nba',['401910235','401910241','401910250']),('hockey/leagues/nhl',['401893046','401893045','401893047']),('football/leagues/nfl',['401873160'])):
-    for i in ids:
+for sp,ids in (('basketball/leagues/nba',[]),('hockey/leagues/nhl',[]),('football/leagues/nfl',['401873160'])):
+    for i in ids+(['401873158'] if 'nfl' in sp else []):
         it,e=props(sp,i); g=defaultdict(lambda:defaultdict(list))
         for y in it:
-            if 'athlete' in y: g[y['type']['name']][aid(y)].append((y['odds']['total'].get('value'),y['odds']['american'].get('value')))
+            if 'athlete' in y: g[y['type']['name']][aid(y)].append(((y.get('odds',{}).get('total') or {}).get('value'),(y.get('odds',{}).get('american') or {}).get('value')))
         print('##',sp,i,e,len(it))
         for k,v in g.items(): print('  T',k,'jug',len(v),'filas',sorted({len(x) for x in v.values()}),'ej',list(v.values())[:2])
 for s,t in (('basketball/nba','DET'),('hockey/nhl','PIT'),('football/nfl','JAX')):
@@ -26,5 +26,5 @@ for e in s.get('events',[]):
         for a in get(f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{c['team']['abbreviation']}/roster").get('athletes',[]): names[str(a['id'])]=a['displayName']
     it,_=props('basketball/leagues/nba',i); g=defaultdict(list)
     for y in it:
-        if 'athlete' in y and y['type']['name'] in('Total Points','Total Rebounds','Total Assists'): g[aid(y),y['type']['name']].append((y['odds']['total'].get('value'),y['odds']['american'].get('value')))
+        if 'athlete' in y and y['type']['name'] in('Total Points','Total Rebounds','Total Assists'): g[aid(y),y['type']['name']].append(((y.get('odds',{}).get('total') or {}).get('value'),(y.get('odds',{}).get('american') or {}).get('value')))
     for (a,t),v in g.items(): print('V|%s|%s|%s'%(names.get(a),t,json.dumps(v)))

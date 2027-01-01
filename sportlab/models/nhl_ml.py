@@ -20,9 +20,6 @@ from __future__ import annotations
 import gzip
 import json
 import os
-import time
-import urllib.error
-import urllib.request
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
@@ -32,6 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
+from sportlab.ingest.web import get_json
 from sportlab.projection import CALIBRATION, Projection, TeamForm, nhl_skater_absence, nhl_starter, project
 
 API = "https://api-web.nhle.com/v1/"
@@ -56,17 +54,8 @@ class Box:
     goalies: dict[str, list[tuple]]
 
 
-def fetch(path: str, tries: int = 4) -> dict:
-    for attempt in range(tries):
-        try:
-            request = urllib.request.Request(API + path, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(request, timeout=30) as answer:
-                return json.load(answer)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
-            if attempt == tries - 1:
-                raise
-            time.sleep(2 * (attempt + 1))
-    raise AssertionError("inalcanzable")
+def fetch(path: str) -> dict:
+    return get_json(API + path)
 
 
 def seconds(clock: str | None) -> int:

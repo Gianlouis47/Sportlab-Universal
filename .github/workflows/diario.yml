@@ -1,12 +1,8 @@
 name: analisis-diario
 on:
   schedule:
-    # GitHub atrasa los horarios entre 4 y 8 horas: se piden con adelanto y repetidos.
-    - cron: '7 4 * * *'
-    - cron: '7 7 * * *'
-    - cron: '37 13 * * *'
-    - cron: '37 16 * * *'
-    - cron: '23 20 * * *'
+    # GitHub atrasa u omite horarios: se pide cada hora de 7 a. m. a 1 a. m. dominicana y asi siempre hay uno reciente.
+    - cron: '23 0-5,11-23 * * *'
   workflow_dispatch:
   push:
     paths: ['sportlab/daily.py', 'sportlab/lineas.py', 'sportlab/jugadores.py', 'sportlab/ingest/*.py', 'sportlab/panel.html', 'sportlab/projection.py', 'sportlab/mercado.py', 'sportlab/models/*.py', 'sportlab/calibration.json', '.github/workflows/diario.yml']
@@ -35,21 +31,23 @@ jobs:
           fi
       - name: Lineas de appuesta.do capturadas desde el PC
         run: git fetch origin lineas && git show FETCH_HEAD:lineas.json > /tmp/m/lineas.json || rm -f /tmp/m/lineas.json
+      - run: echo "DIA=$(date -u +%F)" >> "$GITHUB_ENV"
       - name: Guardar las temporadas cerradas de NFL
         uses: actions/cache@v4
         with:
           path: /tmp/nfl
-          key: nfl-${{ hashFiles('sportlab/models/nfl_ml.py') }}
+          key: nfl-${{ hashFiles('sportlab/models/nfl_ml.py', 'sportlab/models/jugadores_ml.py') }}
       - name: Guardar las temporadas cerradas de NBA
         uses: actions/cache@v4
         with:
           path: /tmp/nba
           key: nba-${{ hashFiles('sportlab/models/nba_ml.py') }}
-      - name: Guardar las temporadas cerradas de NHL
+      - name: Guardar las cajas de NHL
         uses: actions/cache@v4
         with:
           path: /tmp/nhl
-          key: nhl-${{ hashFiles('sportlab/models/nhl_ml.py') }}
+          key: nhl-${{ hashFiles('sportlab/models/nhl_ml.py') }}-${{ env.DIA }}
+          restore-keys: nhl-${{ hashFiles('sportlab/models/nhl_ml.py') }}-
       - run: NFL_CACHE=/tmp/nfl NBA_CACHE=/tmp/nba NHL_CACHE=/tmp/nhl python -m sportlab.daily --out /tmp/panel.json --html /tmp/panel.html --mejora /tmp/m/mejora.json --lineas /tmp/m/lineas.json
       - name: Guardar en la rama panel (solo el dato mas reciente)
         run: |

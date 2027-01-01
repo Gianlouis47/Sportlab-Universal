@@ -24,6 +24,7 @@ from pathlib import Path
 
 from sportlab import jugadores, libreta, lineas, mercado
 from sportlab.ingest import reporte_nba
+from sportlab.models import jugadores_ml
 from sportlab.ingest.injuries import SPORT_PATHS, InjuryReport, by_team, describe, fetch
 from sportlab.projection import (CALIBRATION, AbsenceImpact, Projection, TeamForm, nba_absence,
                                  nhl_goalie_absence, nhl_skater_absence, nhl_starter, project)
@@ -361,8 +362,16 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
                         avisos.append("portero abridor sin definir")
                 row |= {"proy": export(p, g["mkt_handicap"], g["mkt_total"]), "bajas": {h.name: sh, a.name: sa}, "avisos": avisos,
                         "b2b": [t.name for t in (h, a) if t.back_to_back], "version": version}
+                if "jugadores" in row:
+                    row["jugadores"] = without_absent(row["jugadores"], row["bajas"])
             rows.append(row)
     return rows
+
+
+def without_absent(players: dict, absences: dict[str, list[dict]]) -> dict:
+    """Quita a los que ya se sabe que no juegan: sus lineas se anulan."""
+    out = {(team, key(x["jugador"])) for team, rows in absences.items() for x in rows if x["falta"] >= 0.9}
+    return players | {"lista": [c for c in players.get("lista", []) if (c["equipo"], key(c["jugador"])) not in out]}
 
 
 def nhl_total(p, complete):
@@ -459,8 +468,10 @@ def run(out: Path, today: date | None = None, model: dict | None = None, book: d
         prior = tryit(f"{sport} temporada anterior", lambda: previous_season(sport, today))
         upcoming = [g for g in games if g["state"] == "pre" and g["type"] in (2, 3) and
                     today.isoformat() <= g["date"] <= (today + timedelta(days=1)).isoformat()]
+        form, names = (tryit(f"{sport} historial de jugadores", lambda: jugadores_ml.learn(sport, today)) if upcoming else None) or (None, {})
         players, failed = jugadores.load(sport, upcoming, lambda url: json.loads(get(url)),
-                                         datetime.now(LOCAL).isoformat(timespec="minutes"))
+                                         datetime.now(LOCAL).isoformat(timespec="minutes"),
+                                         jugadores.Players(sport, form, names, key, NHL_TEAM if sport == "nhl" else None))
         fuentes[f"{sport} líneas de jugadores"] = f"fallo: {'; '.join(failed)}"[:160] if failed else "ok"
         partidos += build(sport, games, reports, values, today, prev, prior, model["version"], offers, official, learned, trial, players)
 

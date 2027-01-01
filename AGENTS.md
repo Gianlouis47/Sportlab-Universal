@@ -126,6 +126,12 @@ Bajas en NBA: el dia del partido manda el reporte oficial de la liga (`sportlab/
 
 Alineaciones de NHL (`sportlab/models/nhl_ml.py`, desde el 1-ene-2027): con las cajas oficiales de la API de la NHL corrige el ganador segun quienes se visten, encima de las bajas y del portero. En 3,914 partidos de 2023-24 a 2026-27, con la alineacion del partido anterior sin los que faltan: sorpresa 0.6723 a 0.6670, acierto 58.2 % a 59.3 %, 99.6 % de confianza y mejora en las cuatro temporadas. Contra la casa no hay ventaja demostrada: la mezcla sigue en 80 %. Las bajas de patinadores ya no se restan del total de NHL: lo dejaban 0.54 goles corto. La calidad de los tiros (xG) encima de esto quedo en 90 %, con datos en solo 2,756 de 5,057 partidos: no entra y se repite con todos.
 
+MLB (`sportlab/models/mlb_ml.py`, listo para abrir la temporada 2027; aun no entra al panel): ganador y total con la API oficial (statsapi.mlb.com). En 9,097 partidos de 2023 a 2026: sorpresa 0.6785 contra 0.6772 de la casa al cierre; error del total 3.50 contra 3.48. Contra la linea de apertura parecia ganar 4.5 %, pero con abridores en su turno normal queda en +1.5 % con margen de error de 5.8: no es ventaja demostrada.
+
+NFL: la API oficial es cerrada (401). Pesar las bajas por las jugadas que juega cada uno (snap counts y lista de lesionados de nflverse) mejora el margen con 97 % de confianza en 3,002 partidos, pero empeora 2026: no entra.
+
+Cuotas historicas: ESPN (`sports.core.api.espn.com/.../odds`) guarda apertura y cierre desde 2022. En NHL hasta enero de 2025 muchas de DraftKings son de tres vias (sin prorroga): solo se usan si las dos probabilidades suman entre 1.01 y 1.12.
+
 A prueba: `sportlab/models/nba_ml.py` arma el margen de NBA jugador por jugador. Se guarda antes de cada partido (`a_prueba`) y se califica, pero no entra al pronostico ni se recomienda desde ahi. Entra si con 200 partidos o mas mejora la sorpresa del modelo propio (`modelo_solo`) con 99 % de confianza.
 
 Aberturas (`lineas.openings`): cuando appuesta.do paga 2 puntos o mas de lo que vale la jugada segun la referencia, se anota la mejor de cada partido y se califica sola. Es un registro para medir, no una recomendacion: el 29-dic-2026 la mayor (HOU -8 en LAL, 5.7 puntos) perdio por 18. Antes de usar una se confirma que las dos lineas son de la misma hora y que no hay una baja nueva.

@@ -1,34 +1,45 @@
-# 2027-01-01T05:45:18
-import json,time,sys,urllib.request as u
-from datetime import date,timedelta
+# 2027-01-01T05:46:18
+import json,time,zlib,base64,sys,urllib.request as u
 from concurrent.futures import ThreadPoolExecutor
-CFG=[('nba', 'basketball', 2022, 9), ('nba', 'basketball', 2022, 10), ('nba', 'basketball', 2022, 11), ('nba', 'basketball', 2022, 12), ('nba', 'basketball', 2023, 1), ('nba', 'basketball', 2023, 2), ('nba', 'basketball', 2023, 3), ('nba', 'basketball', 2023, 4), ('nba', 'basketball', 2023, 9), ('nba', 'basketball', 2023, 10), ('nba', 'basketball', 2023, 11), ('nba', 'basketball', 2023, 12), ('nba', 'basketball', 2024, 1), ('nba', 'basketball', 2024, 2), ('nba', 'basketball', 2024, 3), ('nba', 'basketball', 2024, 4), ('nba', 'basketball', 2024, 9), ('nba', 'basketball', 2024, 10), ('nba', 'basketball', 2024, 11), ('nba', 'basketball', 2024, 12), ('nba', 'basketball', 2025, 1), ('nba', 'basketball', 2025, 2), ('nba', 'basketball', 2025, 3), ('nba', 'basketball', 2025, 4)]
+YEARS=(2021,2022,2023)
 def get(x):
     for k in range(5):
-        try: return json.loads(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0'}),timeout=40).read())
+        try: return json.loads(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read())
         except Exception as e:
             if '404' in str(e): return None
             time.sleep(1.5*(k+1))
     return None
-am=lambda d,k:((d or {}).get(k) or {}).get('american') if isinstance((d or {}).get(k),dict) else None
-def one(a):
-    lg,sp,i,day,h,w,hs,as_=a
-    o=get(f'https://sports.core.api.espn.com/v2/sports/{sp}/leagues/{lg}/events/{i}/competitions/{i}/odds?limit=40')
-    z=[x for x in (o or {}).get('items',[]) if 'Live' not in x.get('provider',{}).get('name','') and (x.get('homeTeamOdds') or {}).get('moneyLine') and (x.get('awayTeamOdds') or {}).get('moneyLine')]
-    if not z: return None
-    p={'DraftKings':0,'ESPN BET':1,'Caesars Sportsbook':2,'Bet365':3}; x=min(z,key=lambda q:p.get(q['provider']['name'],9)); H,A=x['homeTeamOdds'],x['awayTeamOdds']
-    op=x.get('open') or {}; cl=x.get('close') or {}
-    return [lg,i,day,h,w,hs,as_,x['provider']['name'],H['moneyLine'],A['moneyLine'],x.get('overUnder'),x.get('overOdds'),x.get('underOdds'),x.get('spread'),am(H.get('open'),'moneyLine'),am(A.get('open'),'moneyLine'),am(H.get('close'),'moneyLine'),am(A.get('close'),'moneyLine'),am(op,'total'),am(cl,'total'),am(op,'over'),am(op,'under')]
-J=[]; t0=time.time()
-def month(c):
-    lg,sp,y,m=c; r=[]
-    for e in (get(f'https://site.api.espn.com/apis/site/v2/sports/{sp}/{lg}/scoreboard?limit=1000&dates={y}{m:02d}') or {}).get('events',[]):
-        c=e['competitions'][0]; t={x['homeAway']:x for x in c['competitors']}
-        if (e.get('season') or {}).get('type')==2 and e['status']['type'].get('completed'): r.append((lg,sp,e['id'],e['date'],t['home']['team'].get('abbreviation'),t['away']['team'].get('abbreviation'),t['home'].get('score'),t['away'].get('score')))
+M='https://statsapi.mlb.com/api/v1/'; S={}; who=set(); t0=time.time()
+for y in YEARS:
+    for m in range(3,12):
+        d=get(f'{M}schedule?sportId=1&startDate={y}-{m:02d}-01&endDate={y}-{m:02d}-{30 if m in(4,6,9,11) else 31}&gameType=R&hydrate=linescore,weather,officials,probablePitcher') or {}
+        for x in d.get('dates',[]):
+            for g in x['games']:
+                if g['status'].get('codedGameState')=='F' and g['gamePk'] not in S:
+                    l=g.get('linescore',{}).get('innings',[]); o=[z['official']['id'] for z in g.get('officials',[]) if z['officialType']=='Home Plate']; w=g.get('weather',{})
+                    S[g['gamePk']]=[g['officialDate'],g['gameDate'],g['venue']['id'],g['doubleHeader'],g.get('dayNight'),w.get('temp'),w.get('wind'),o[0] if o else 0,[[i.get('away',{}).get('runs',0),i.get('home',{}).get('runs',0)] for i in l],[g['teams'][z].get('probablePitcher',{}).get('id',0) for z in('home','away')]]
+print('OUT INFO calendario',len(S),round(time.time()-t0),flush=True)
+B=('plateAppearances','atBats','hits','doubles','triples','homeRuns','baseOnBalls','hitByPitch','strikeOuts','sacFlies','runs')
+P=('outs','battersFaced','strikeOuts','baseOnBalls','hitByPitch','homeRuns','hits','runs','numberOfPitches')
+def one(k):
+    b=get(f'{M}game/{k}/boxscore')
+    if not b: return [k,None]
+    r=[k]
+    for z in('home','away'):
+        t=b['teams'][z]; pl=t['players']; bat=[]
+        for i in t['batters']:
+            p=pl.get(f'ID{i}'); q=p and p['stats'].get('batting')
+            if q and p.get('battingOrder'): bat.append([i,int(p['battingOrder']),p['position']['abbreviation'],*[q.get(n,0) for n in B]])
+        pit=[[i,*[pl[f'ID{i}']['stats'].get('pitching',{}).get(n,0) for n in P]] for i in t['pitchers']]
+        r.append([t['team']['id'],t['team'].get('abbreviation'),t['teamStats']['batting'].get('runs'),bat,pit])
     return r
-with ThreadPoolExecutor(6) as ex:
-    for r in ex.map(month,CFG): J+=r
-J=list({x[2]:x for x in J}.values()); print('OUT INFO juegos',len(J),round(time.time()-t0),flush=True)
-with ThreadPoolExecutor(16) as ex: R=[r for r in ex.map(one,J) if r]
-print('OUT INFO cuotas',len(R),round(time.time()-t0),flush=True)
-for r in R: print('OUT Q',json.dumps(r,separators=(',',':')))
+with ThreadPoolExecutor(12) as ex: R=list(ex.map(one,S))
+bad=[r for r in R if r[1] is None]; R=[r for r in R if r[1] is not None]
+for r in R:
+    for t in r[1:]: who|={x[0] for x in t[3]}|{x[0] for x in t[4]}
+who=sorted(who); H={}
+for k in range(0,len(who),150):
+    for p in (get(M+'people?personIds='+','.join(map(str,who[k:k+150]))) or {}).get('people',[]): H[p['id']]=[p['fullName'],p.get('batSide',{}).get('code'),p.get('pitchHand',{}).get('code')]
+print('OUT INFO cajas',len(R),len(bad),len(H),round(time.time()-t0),flush=True)
+b=base64.b64encode(zlib.compress(json.dumps([S,R,H],separators=(',',':')).encode(),9)).decode()
+for k in range(0,len(b),8000): print('OUT Z',k,b[k:k+8000],flush=True)

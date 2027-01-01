@@ -22,9 +22,9 @@ from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from sportlab import libreta, lineas, mercado
+from sportlab import jugadores, libreta, lineas, mercado
 from sportlab.ingest import reporte_nba
-from sportlab.ingest.injuries import SPORT_PATHS, InjuryReport, by_team, fetch
+from sportlab.ingest.injuries import SPORT_PATHS, InjuryReport, by_team, describe, fetch
 from sportlab.projection import (CALIBRATION, AbsenceImpact, Projection, TeamForm, nba_absence,
                                  nhl_goalie_absence, nhl_skater_absence, nhl_starter, project)
 
@@ -239,6 +239,7 @@ def impacts(sport: str, form: TeamForm, reports: list[InjuryReport], values, day
         if imp:
             total.append(imp)
         shown.append({"jugador": r.player, "pos": r.position, "estado": r.status, "falta": round(p, 2),
+                      "lesion": describe(r), "regreso": r.return_date.isoformat() if r.return_date else None,
                       "ataque": round(imp.scored, 2) if imp else 0, "defensa": round(imp.allowed, 2) if imp else 0,
                       "descontada": known})
     return total, shown
@@ -284,7 +285,7 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
           prior: dict[str, tuple[float, float]] | None = None, version: int = 0,
           book: dict[tuple, dict] | None = None,
           official: reporte_nba.OfficialReport | None = None, learned: dict | None = None,
-          trial: dict[str, float] | None = None) -> list[dict]:
+          trial: dict[str, float] | None = None, players: dict[str, dict] | None = None) -> list[dict]:
     rows, days = [], [today.isoformat(), (today + timedelta(days=1)).isoformat()]
     teams = by_team(reports) if reports is not None else {}
     for day in days:
@@ -301,11 +302,13 @@ def build(sport: str, games: list[dict], reports, values, today: date, old: dict
             if g["state"] != "pre":
                 # Ya empezo: se conserva lo dicho antes. Nunca se pronostica a posteriori.
                 for k in ("proy", "bajas", "b2b", "porteros", "version", "casa", "modelo_solo", "mkt_handicap", "mkt_total", "avisos", "libreta",
-                          "reporte_oficial", "aprendido", "a_prueba"):
+                          "reporte_oficial", "aprendido", "a_prueba", "jugadores"):
                     if prev and k in prev:
                         row[k] = prev[k]
                 rows.append(row)
                 continue
+            if props := (players or {}).get(g["id"]) or (prev or {}).get("jugadores"):
+                row["jugadores"] = props
             if notes := libreta.sheet(games, g["home"], g["away"], day):
                 row["libreta"] = notes
             h, a = form.get(g["home"]), form.get(g["away"])
@@ -454,7 +457,12 @@ def run(out: Path, today: date | None = None, model: dict | None = None, book: d
         trial = (tryit("nba por jugadores (a prueba)", lambda: trial_nba(games, reports or [], official, today))
                  if sport == "nba" else None)
         prior = tryit(f"{sport} temporada anterior", lambda: previous_season(sport, today))
-        partidos += build(sport, games, reports, values, today, prev, prior, model["version"], offers, official, learned, trial)
+        upcoming = [g for g in games if g["state"] == "pre" and g["type"] in (2, 3) and
+                    today.isoformat() <= g["date"] <= (today + timedelta(days=1)).isoformat()]
+        players, failed = jugadores.load(sport, upcoming, lambda url: json.loads(get(url)),
+                                         datetime.now(LOCAL).isoformat(timespec="minutes"))
+        fuentes[f"{sport} líneas de jugadores"] = f"fallo: {'; '.join(failed)}"[:160] if failed else "ok"
+        partidos += build(sport, games, reports, values, today, prev, prior, model["version"], offers, official, learned, trial, players)
 
     historial = []
     for r in prev.values():
@@ -463,6 +471,7 @@ def run(out: Path, today: date | None = None, model: dict | None = None, book: d
             grade(r)
         # Los de hoy ya van en `partidos`: aqui solo los de dias anteriores, para no contarlos dos veces.
         if r.get("nota") and r["date"] < today.isoformat():
+            r.pop("jugadores", None)        # solo sirven para el dia: guardarlas haria pesada la pagina
             historial.append(r)
     for r in partidos:
         if r.get("proy") and r["done"]:

@@ -1,8 +1,9 @@
 name: analisis-diario
 on:
   schedule:
-    # GitHub atrasa u omite horarios: se pide cada hora de 7 a. m. a 1 a. m. dominicana y asi siempre hay uno reciente.
-    - cron: '23 0-5,11-23 * * *'
+    # GitHub atrasa u omite la mayoria de los horarios: se pide cada 15 minutos de 7 a. m. a 1 a. m. dominicana
+    # y el trabajo "turno" descarta los que llegan con un analisis reciente.
+    - cron: '8,23,38,53 0-5,11-23 * * *'
   workflow_dispatch:
   push:
     paths: ['sportlab/daily.py', 'sportlab/lineas.py', 'sportlab/jugadores.py', 'sportlab/ingest/*.py', 'sportlab/panel.html', 'sportlab/projection.py', 'sportlab/mercado.py', 'sportlab/models/*.py', 'sportlab/calibration.json', '.github/workflows/diario.yml']
@@ -10,7 +11,25 @@ permissions:
   contents: write
 concurrency: analisis-diario
 jobs:
+  turno:
+    runs-on: ubuntu-latest
+    outputs:
+      correr: ${{ steps.edad.outputs.correr }}
+    steps:
+      - id: edad
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          correr=si
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && fecha=$(gh api "repos/$GITHUB_REPOSITORY/commits/panel" --jq .commit.committer.date); then
+            minutos=$(( ($(date +%s) - $(date -d "$fecha" +%s)) / 60 ))
+            echo "El ultimo analisis tiene $minutos minutos"
+            [ "$minutos" -ge 45 ] || correr=no
+          fi
+          echo "correr=$correr" >> "$GITHUB_OUTPUT"
   panel:
+    needs: turno
+    if: needs.turno.outputs.correr == 'si'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

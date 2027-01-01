@@ -1,15 +1,33 @@
-# 2027-01-01T05:02:29
-import json,urllib.request
-def j(u):
-    try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'sportlab'}),timeout=30))
-    except Exception as e: return {'err':str(e)}
-W='https://api-web.nhle.com/v1/'
-s=j(W+'schedule/2026-12-31'); g=s['gameWeek'][0]['games'][0]; i=g['id']; print('OUT juego',i,g['awayTeam']['abbrev'],g['homeTeam']['abbrev'],[k for k in g])
-r=j(W+f'gamecenter/{i}/right-rail'); print('OUT rail',list(r)); print('OUT info',json.dumps(r.get('gameInfo'))[:1500])
-b=j(W+f'gamecenter/{i}/boxscore'); p=b['playerByGameStats']['homeTeam']; print('OUT box',list(p),json.dumps(p['forwards'][0]),json.dumps(p['goalies'][0]))
-l=j(W+f'gamecenter/{i}/landing'); print('OUT land',list(l), json.dumps(l.get('matchup'))[:200])
-n=j(W+'partner-game/US/now'); print('OUT partner',list(n),json.dumps(n)[:900])
-s=j(W+'schedule/2027-01-01'); g=s['gameWeek'][0]['games'][0]; i=g['id']; r=j(W+f'gamecenter/{i}/right-rail'); print('OUT pre',i,g['gameState'],list(r),json.dumps(r.get('gameInfo'))[:500]); l=j(W+f'gamecenter/{i}/landing'); print('OUT preland',list(l),json.dumps(l.get('matchup'))[:1200])
-for y in('2022020100','2023020100'): r=j(W+f'gamecenter/{y}/right-rail'); print('OUT viejo',y,json.dumps(r.get('gameInfo'))[:700])
-q=j('https://api.nhle.com/stats/rest/en/skater/summary?isAggregate=false&isGame=true&start=0&limit=2&cayenneExp=seasonId=20252026%20and%20gameTypeId=2'); print('OUT rest',q.get('total'),json.dumps(q.get('data'))[:900],q.get('err'))
-q=j('https://api.nhle.com/stats/rest/en/skater/timeonice?isAggregate=false&isGame=true&start=0&limit=1&cayenneExp=seasonId=20252026%20and%20gameTypeId=2'); print('OUT toi',q.get('total'),json.dumps(q.get('data'))[:900],q.get('err'))
+# 2027-01-01T05:03:00
+import json,time,zlib,base64,urllib.request as u
+from concurrent.futures import ThreadPoolExecutor
+def get(x):
+    for k in range(5):
+        try: return json.loads(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0'}),timeout=30).read())
+        except Exception as e:
+            if '404' in str(e): return None
+            time.sleep(1.5*(k+1))
+    return 'FALLO'
+names={}
+def side(p):
+    o=[]
+    for k,c in(('forwards','F'),('defense','D'),('goalies','G')):
+        for x in p.get(k,[]):
+            m,s=(x.get('toi') or '0:0').split(':'); t=int(m)*60+int(s)
+            names[x['playerId']]=x['name']['default']
+            if not t: continue
+            o.append([x['playerId'],c,t]+([x.get('goals',0),x.get('assists',0),x.get('sog',0),x.get('plusMinus',0),x.get('powerPlayGoals',0)] if c!='G' else [x.get('shotsAgainst',0),x.get('goalsAgainst',0),int(bool(x.get('starter')))]))
+    return o
+def one(i):
+    d=get(f'https://api-web.nhle.com/v1/gamecenter/{i}/boxscore')
+    if d=='FALLO': return (i,'FALLO')
+    if not d or d.get('gameState') not in('OFF','FINAL') or 'playerByGameStats' not in d: return None
+    H,A=d['homeTeam'],d['awayTeam']; p=d['playerByGameStats']
+    return [i,d['gameDate'],d['startTimeUTC'],H['abbrev'],A['abbrev'],H.get('score'),A.get('score'),d.get('gameOutcome',{}).get('lastPeriodType'),side(p['homeTeam']),side(p['awayTeam'])]
+ids=[f'{y}02{n:04d}' for y,m in((2022,1312),(2023,1312),(2024,1312),(2025,1312),(2026,720)) for n in range(1,m+1)]
+t0=time.time()
+with ThreadPoolExecutor(8) as ex: R=[r for r in ex.map(one,ids) if r]
+bad=[r for r in R if r[1]=='FALLO']; R=[r for r in R if r[1]!='FALLO']
+print('OUT INFO',len(R),len(bad),round(time.time()-t0))
+b=base64.b64encode(zlib.compress(json.dumps([R,names],separators=(',',':')).encode(),9)).decode()
+for k in range(0,len(b),8000): print('OUT Z',b[k:k+8000])

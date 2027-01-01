@@ -101,3 +101,11 @@ def test_la_caja_oficial_se_guarda_sin_los_que_no_jugaron():
     b = m.expand(2026, m.compact({"id": 1, "gameDate": "2026-12-31", "homeTeam": {"abbrev": "OTT", "score": 6},
                                   "awayTeam": {"abbrev": "PIT", "score": 3}, "playerByGameStats": {"homeTeam": lado, "awayTeam": lado}}))
     assert [p[0] for p in b.skaters["OTT"]] == [1, 3] and b.skaters["OTT"][0][2] == 1040 and b.goalies["PIT"] == [(9, 30, 2, True)]
+
+
+def test_cuenta_los_juegos_de_septiembre_y_no_la_pretemporada(monkeypatch):
+    juegos = [dict(id=2026010001, gameType=1, gameState="OFF"), dict(id=2026020001, gameType=2, gameState="OFF"),
+              dict(id=2026020002, gameType=2, gameState="FUT")]
+    semana = lambda ruta: {"gameWeek": [{"games": juegos if ruta == "schedule/2026-09-29" else []}]}
+    monkeypatch.setattr(m, "fetch", semana)
+    assert m.finished(2026, date(2026, 10, 5)) == [2026020001]

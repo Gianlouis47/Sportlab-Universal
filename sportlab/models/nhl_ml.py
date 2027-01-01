@@ -96,7 +96,7 @@ def expand(season: int, row: list) -> Box:
 
 
 def finished(season: int, until: date) -> list[int]:
-    day, ids = date(season, 10, 1), set()
+    day, ids = date(season, 9, 15), set()      # 2026-27 empezo el 29 de septiembre
     while day <= until:
         for d in fetch(f"schedule/{day}")["gameWeek"]:
             ids |= {g["id"] for g in d["games"] if g["gameType"] == 2 and g["id"] // 1_000_000 == season

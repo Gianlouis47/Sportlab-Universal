@@ -11,7 +11,10 @@ si no juega, la apuesta se devuelve.
 """
 from __future__ import annotations
 
+import gzip
+import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
@@ -63,6 +66,13 @@ SPORTS = {
                   "Pases de touchdown": ("passing_tds",), "Pases completos": ("completions",),
                   "Pases intentados": ("attempts",), "Acarreos": ("carries",),
                   "Carrera + recepción": ("rushing_yards", "receiving_yards"), "Puntos del pateador": ("kicking",)}, 4, 4, 2, 40),
+    "mlb": Sport(("hits", "bases", "homers", "batted_in", "runs", "walks", "strikeouts", "steals",
+                  "p_strikeouts", "p_outs", "p_hits", "p_walks", "p_earned"),
+                 {"Hits": ("hits",), "Bases totales": ("bases",), "Jonrón": ("homers",), "Carreras impulsadas": ("batted_in",),
+                  "Carreras anotadas": ("runs",), "Hits + carreras + impulsadas": ("hits", "runs", "batted_in"),
+                  "Ponches del bateador": ("strikeouts",), "Boletos del bateador": ("walks",), "Bases robadas": ("steals",),
+                  "Ponches del lanzador": ("p_strikeouts",), "Outs del lanzador": ("p_outs",),
+                  "Hits permitidos": ("p_hits",), "Boletos del lanzador": ("p_walks",), "Carreras limpias": ("p_earned",)}, 10, 300, 200, 80, 0.6),
 }
 
 
@@ -178,7 +188,12 @@ VARIANCE = {
     "Atajadas": (0.0, 0.084), "Tiros bloqueados": (1.07, 0.012),
     "Yardas por pase": (35.9, 0.0), "Yardas por carrera": (18.7, 0.094), "Yardas por recepción": (17.7, 0.159),
     "Recepciones": (1.13, 0.072), "Pases de touchdown": (1.0, 0.0), "Pases completos": (2.82, 0.0),
-    "Pases intentados": (4.09, 0.0), "Acarreos": (2.8, 0.0), "Carrera + recepción": (20.9, 0.068), "Puntos del pateador": (2.0, 0.0)}
+    "Pases intentados": (4.09, 0.0), "Acarreos": (2.8, 0.0), "Carrera + recepción": (20.9, 0.068), "Puntos del pateador": (2.0, 0.0),
+    "Hits": (0.89, 0.0), "Bases totales": (2.02, 0.094), "Jonrón": (1.0, 0.19), "Carreras impulsadas": (1.56, 0.0),
+    "Carreras anotadas": (0.99, 0.0), "Hits + carreras + impulsadas": (2.09, 0.0), "Ponches del bateador": (0.85, 0.0),
+    "Boletos del bateador": (0.87, 0.27), "Bases robadas": (0.93, 1.77), "Ponches del lanzador": (1.03, 0.0),
+    "Outs del lanzador": (0.82, 0.0), "Hits permitidos": (0.92, 0.0), "Boletos del lanzador": (0.9, 0.0),
+    "Carreras limpias": (1.59, 0.0)}
 
 
 def variance(sport: str, market: str) -> tuple[float, float]:
@@ -237,6 +252,53 @@ def rows_nhl(today: date) -> tuple[list[Row], dict]:
     return rows, names
 
 
+def _mlb_game(game: int, day: str) -> list[list]:
+    """[dia, jugador, nombre, B o P, equipo, rival, turnos, estadisticas] de los bateadores y de los dos abridores."""
+    from sportlab.models import mlb_ml
+    teams, out = mlb_ml.get_json(f"{mlb_ml.API}game/{game}/boxscore")["teams"], []
+    for side, other in (("home", "away"), ("away", "home")):
+        team, rival = (teams[x]["team"]["abbreviation"] for x in (side, other))
+        people = teams[side]["players"]
+        for who in teams[side]["batters"]:
+            p = people[f"ID{who}"]
+            b = p["stats"].get("batting") or {}
+            if p.get("battingOrder") and b.get("plateAppearances"):
+                bases = b["hits"] + b["doubles"] + 2 * b["triples"] + 3 * b["homeRuns"]
+                out.append([day, who, p["person"]["fullName"], "B", team, rival, b["plateAppearances"],
+                            [b["hits"], bases, b["homeRuns"], b["rbi"], b["runs"], b["baseOnBalls"], b["strikeOuts"],
+                             b["stolenBases"], 0, 0, 0, 0, 0]])
+        for who in teams[side]["pitchers"][:1]:
+            p = people[f"ID{who}"]["stats"].get("pitching") or {}
+            if p.get("battersFaced"):
+                out.append([day, who, people[f"ID{who}"]["person"]["fullName"], "P", team, rival, p["battersFaced"],
+                            [0] * 8 + [p["strikeOuts"], p["outs"], p["hits"], p["baseOnBalls"], p["earnedRuns"]]])
+    return out
+
+
+def rows_mlb(today: date) -> tuple[list[Row], dict]:
+    """Cajas oficiales. Se guardan en `MLB_CACHE`; de la temporada en curso solo se bajan las nuevas."""
+    from sportlab.models import mlb_ml
+    folder, rows, names = os.environ.get("MLB_CACHE"), [], {}
+    for season in range(today.year - YEARS, today.year + 1):
+        saved = Path(folder) / f"jugadores_{season}.json.gz" if folder else None
+        games = json.loads(gzip.decompress(saved.read_bytes())) if saved and saved.exists() else {}
+        if not games or season == today.year:
+            until = min(date(season, 11, 30), today - timedelta(days=1))
+            found = [g for m in range(3, 12) if date(season, m, 1) <= until
+                     for g in mlb_ml.schedule(date(season, m, 1), min(until, date(season, m + 1, 1) - timedelta(days=1)))]
+            new = {str(g["gamePk"]): g["officialDate"] for g in found
+                   if g["status"]["codedGameState"] == "F" and str(g["gamePk"]) not in games}
+            with ThreadPoolExecutor(8) as pool:
+                games |= zip(new, pool.map(_mlb_game, new, new.values()))
+            if saved:
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                saved.write_bytes(gzip.compress(json.dumps(games, separators=(",", ":")).encode()))
+        for day, who, name, group, team, rival, turns, values in sorted((x for g in games.values() for x in g), key=lambda x: x[0]):
+            rows.append(Row(season, day, f"{who}{group}", group, team, rival, turns, np.array(values, float)))
+            names[team, name, group] = f"{who}{group}"
+    return rows, names
+
+
 def rows_nfl(today: date) -> tuple[list[Row], dict]:
     import pandas as pd
     from sportlab.models import nfl_ml
@@ -265,7 +327,7 @@ def rows_nfl(today: date) -> tuple[list[Row], dict]:
 
 
 def learn(sport: str, today: date) -> tuple[Form, dict]:
-    rows, names = {"nba": rows_nba, "nhl": rows_nhl, "nfl": rows_nfl}[sport](today)
+    rows, names = {"nba": rows_nba, "nhl": rows_nhl, "nfl": rows_nfl, "mlb": rows_mlb}[sport](today)
     form = Form(SPORTS[sport])
     for r in rows:
         form.update(r)

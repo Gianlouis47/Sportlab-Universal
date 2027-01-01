@@ -126,3 +126,26 @@ def test_lesion_en_español():
     assert describe(InjuryReport("X", "a", "", "Out", comment="Injury/Illness-LeftAnkle;Sprain", measured=0.0)) == "tobillo"
     assert describe(InjuryReport("X", "A", "C", "Out", injury="Spleen")) == "Spleen"
     assert describe(InjuryReport("X", "A", "C", "Out")) == ""
+
+
+def test_mlb_separa_bateador_y_abridor_y_guarda_lo_bajado(monkeypatch, tmp_path):
+    from datetime import date
+
+    from sportlab.models import mlb_ml
+    bate = dict(plateAppearances=4, hits=2, doubles=1, triples=0, homeRuns=1, rbi=3, runs=1, baseOnBalls=0, strikeOuts=1, stolenBases=0)
+    lanza = dict(battersFaced=24, strikeOuts=7, outs=18, hits=5, baseOnBalls=2, earnedRuns=2)
+    persona = lambda n, **s: {"person": {"fullName": n}, "stats": s, "battingOrder": "100" if "batting" in s else None}
+    lado = lambda sigla: {"team": {"abbreviation": sigla}, "batters": [1, 2], "pitchers": [2, 3],
+                          "players": {"ID1": persona("Uno", batting=bate), "ID2": persona("Dos", pitching=lanza), "ID3": persona("Tres", pitching=lanza)}}
+    bajadas = []
+    monkeypatch.setattr(mlb_ml, "get_json", lambda url: bajadas.append(url) or {"teams": {"home": lado("NYM"), "away": lado("ATL")}})
+    monkeypatch.setattr(mlb_ml, "schedule", lambda a, b: [{"gamePk": a.year, "officialDate": f"{a.year}-04-01", "status": {"codedGameState": "F"}}]
+                        if a.month == 4 else [])
+    monkeypatch.setenv("MLB_CACHE", str(tmp_path))
+    filas, nombres = m.rows_mlb(date(2026, 4, 10))
+    assert len(bajadas) == 3 and nombres["NYM", "Uno", "B"] == "1B" and ("NYM", "Tres", "P") not in nombres
+    forma = m.Form(m.SPORTS["mlb"])
+    bateador, abridor = next(f for f in filas if f.group == "B"), next(f for f in filas if f.group == "P")
+    assert forma.market(bateador.values, "Bases totales") == 6 and forma.market(bateador.values, "Hits + carreras + impulsadas") == 6
+    assert forma.market(abridor.values, "Ponches del lanzador") == 7 and abridor.time == 24
+    assert len(m.rows_mlb(date(2026, 4, 11))[0]) == len(filas) and len(bajadas) == 3

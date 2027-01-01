@@ -56,7 +56,7 @@ const day=s=>new Date(s+'T12:00').toLocaleDateString('es-DO',{weekday:'long',day
 const hora=t=>{const[h,m]=t.split(':');return (h%12||12)+':'+m+(h<12?' a. m.':' p. m.')};
 const HOY=new Date().toLocaleDateString('en-CA',{timeZone:'America/Santo_Domingo'}),HORAS=(Date.now()-new Date(D.generado))/36e5;
 const dias=[...new Set(D.partidos.map(p=>p.date))];let S={dia:dias.includes(HOY)?HOY:dias.filter(d=>d<HOY).pop()||dias[0]||'res',liga:'todas'};
-const N={nhl:'NHL',nba:'NBA',nfl:'NFL'};
+const N={nhl:'NHL',nba:'NBA',nfl:'NFL',mlb:'MLB'},INICIO={mlb:'2027-03-24'};
 $('gen').textContent='Análisis del '+day(D.generado.slice(0,10))+', '+hora(D.generado.slice(11,16))+' (hora dominicana)';
 const L=D.lineas;$('gen').textContent+=L?.juegos?`. Líneas de appuesta.do leídas a las ${hora(L.leido.slice(11,16))} en ${L.juegos} ${L.juegos===1?'juego':'juegos'}`:'. Líneas de ESPN: hoy no se ha leído appuesta.do';
 const mal=Object.entries(D.fuentes).filter(f=>f[1]!=='ok'&&!f[1].startsWith('sin lectura')).map(f=>f[0]);$('fu').textContent=[HORAS>15?`Estos datos tienen ${Math.floor(HORAS)} horas: la actualización automática no ha entrado. Confirma bajas y líneas antes de usarlos`:'',mal.length?'No se pudo leer: '+mal.join(', '):''].filter(Boolean).join('. ');
@@ -121,7 +121,7 @@ function draw(){nav('dias','dia',[...dias.map(d=>[d,(d===HOY?'Hoy, ':d===D.hoy?'
  nav('ligas','liga',[['todas','Todas'],...Object.entries(N)]);
  if(S.dia==='res')return $('m').innerHTML=res()+pruebaRes()+abRes()+modelo();
  const g=D.partidos.filter(p=>p.date===S.dia&&(S.liga==='todas'||p.sport===S.liga));
- $('m').innerHTML=abHoy()+Object.keys(N).map(k=>{const l=g.filter(x=>x.sport===k);return l.length?`<h2>${N[k]} <span class="dim">${l.length} ${l.length===1?'juego':'juegos'}</span></h2><div class="grid">${l.map(card).join('')}</div>`:''}).join('')||'<p class="empty" style="margin-top:24px">No hay juegos de esta liga ese día.</p>'}
+ $('m').innerHTML=abHoy()+Object.keys(N).map(k=>{const l=g.filter(x=>x.sport===k);return l.length?`<h2>${N[k]} <span class="dim">${l.length} ${l.length===1?'juego':'juegos'}</span></h2><div class="grid">${l.map(card).join('')}</div>`:''}).join('')||`<p class="empty" style="margin-top:24px">${HOY<INICIO[S.liga]?`La temporada de ${N[S.liga]} empieza el ${day(INICIO[S.liga])}.`:'No hay juegos de esta liga ese día.'}</p>`}
 const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
 function path(g){const p=g.proy,n=60;
  if(g.sport==='nhl'){let a=0,h=0;const o=[[0,0]];for(let i=0;i<n;i++){if(Math.random()<1-Math.exp(-p.visita/n))a++;if(Math.random()<1-Math.exp(-p.local/n))h++;o.push([a,h])}return o}

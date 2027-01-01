@@ -1,18 +1,45 @@
-# 2027-01-01T05:36:00
-import json,urllib.request,time
-def j(u):
-    try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=60))
-    except Exception as e: return {'err':str(e)}
-M='https://statsapi.mlb.com/api/v1/'
-s=j(M+'schedule?sportId=1&date=2026-09-10&hydrate=probablePitcher,lineups,linescore,weather,officials,venue'); print('OUT',s.get('err'),s.get('totalGames'))
-g=s['dates'][0]['games'][0]; print('OUT g',g['gamePk'],list(g)); print('OUT lin',[ (p['id'],p['fullName']) for p in g.get('lineups',{}).get('homePlayers',[])][:9]); print('OUT pp',g['teams']['home'].get('probablePitcher'),g.get('weather'),[(o['officialType'],o['official']['fullName']) for o in g.get('officials',[])])
-t=time.time(); b=j(M+f"game/{g['gamePk']}/boxscore"); h=b['teams']['home']; print('OUT box',list(h),h['battingOrder'],h['pitchers'],round(time.time()-t,2)); p=h['players']['ID%d'%h['pitchers'][0]]['stats']; print('OUT pit',json.dumps(p['pitching'])[:900]); q=h['players']['ID%d'%h['battingOrder'][0]]; print('OUT bat',q['person'],q.get('battingOrder'),q['position']['abbreviation'],json.dumps(q['stats']['batting'])[:700])
-m=j(M+'schedule?sportId=1&startDate=2026-08-01&endDate=2026-08-31&gameType=R&hydrate=linescore,probablePitcher'); print('OUT mes',m.get('totalGames'),m.get('err'))
-m=j(M+'schedule?sportId=1&startDate=2027-03-01&endDate=2027-04-05'); print('OUT 2027',[(d['date'],d['totalGames'],d['games'][0]['gameType']) for d in m.get('dates',[])][:3],[d['date'] for d in m.get('dates',[]) if any(x['gameType']=='R' for x in d['games'])][:2])
-i=j(M+'teams/147/roster?rosterType=40Man&date=2026-08-15'); print('OUT ros',[(x['person']['fullName'],x['status']['description']) for x in i.get('roster',[]) if x['status']['code']!='A'][:8],i.get('err'))
-e=j('https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard?dates=20260815&limit=100'); x=e['events'][0]['competitions'][0]; print('OUT espn',json.dumps(x.get('odds'))[:900])
-e=j('https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard?dates=20250815&limit=100'); x=e['events'][0]['competitions'][0]; print('OUT espn25',json.dumps(x.get('odds'))[:500])
-for u in('https://api.nfl.com/football/v2/games/season/2026/seasonType/REG/week/17','https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries'): r=j(u); print('OUT nfl',u[:40],r.get('err'),list(r)[:5])
-e=j('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261227'); i=e['events'][0]['id']; r=j(f'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={i}'); print('OUT nflsum',list(r),json.dumps(r.get('injuries'))[:600])
-r=j(f'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/{i}/competitions/{i}/competitors'); print('OUT core',json.dumps(r)[:200])
-c=[z['team']['id'] for z in e['events'][0]['competitions'][0]['competitors']][0]; r=j(f'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/{i}/competitions/{i}/competitors/{c}/roster'); print('OUT roster',r.get('err'),len(r.get('entries',[])),[{k:v for k,v in z.items() if not isinstance(v,dict)} for z in r.get('entries',[])[:3]],sum(1 for z in r.get('entries',[]) if z.get('didNotPlay')))
+# 2027-01-01T05:36:53
+import json,time,zlib,base64,sys,urllib.request as u
+from concurrent.futures import ThreadPoolExecutor
+YEARS=(2021,2022,2023)
+def get(x):
+    for k in range(5):
+        try: return json.loads(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0'}),timeout=60).read())
+        except Exception as e:
+            if '404' in str(e): return None
+            time.sleep(1.5*(k+1))
+    return None
+M='https://statsapi.mlb.com/api/v1/'; S={}; who=set(); t0=time.time()
+for y in YEARS:
+    for m in range(3,12):
+        d=get(f'{M}schedule?sportId=1&startDate={y}-{m:02d}-01&endDate={y}-{m:02d}-{30 if m in(4,6,9,11) else 31}&gameType=R&hydrate=linescore,weather,officials,probablePitcher') or {}
+        for x in d.get('dates',[]):
+            for g in x['games']:
+                if g['status'].get('codedGameState')=='F' and g['gamePk'] not in S:
+                    l=g.get('linescore',{}).get('innings',[]); o=[z['official']['id'] for z in g.get('officials',[]) if z['officialType']=='Home Plate']; w=g.get('weather',{})
+                    S[g['gamePk']]=[g['officialDate'],g['gameDate'],g['venue']['id'],g['doubleHeader'],g.get('dayNight'),w.get('temp'),w.get('wind'),o[0] if o else 0,[[i.get('away',{}).get('runs',0),i.get('home',{}).get('runs',0)] for i in l],[g['teams'][z].get('probablePitcher',{}).get('id',0) for z in('home','away')]]
+print('OUT INFO calendario',len(S),round(time.time()-t0),flush=True)
+B=('plateAppearances','atBats','hits','doubles','triples','homeRuns','baseOnBalls','hitByPitch','strikeOuts','sacFlies','runs')
+P=('outs','battersFaced','strikeOuts','baseOnBalls','hitByPitch','homeRuns','hits','runs','numberOfPitches')
+def one(k):
+    b=get(f'{M}game/{k}/boxscore')
+    if not b: return [k,None]
+    r=[k]
+    for z in('home','away'):
+        t=b['teams'][z]; pl=t['players']; bat=[]
+        for i in t['batters']:
+            p=pl.get(f'ID{i}'); q=p and p['stats'].get('batting')
+            if q and p.get('battingOrder'): bat.append([i,int(p['battingOrder']),p['position']['abbreviation'],*[q.get(n,0) for n in B]])
+        pit=[[i,*[pl[f'ID{i}']['stats'].get('pitching',{}).get(n,0) for n in P]] for i in t['pitchers']]
+        r.append([t['team']['id'],t['team'].get('abbreviation'),t['teamStats']['batting'].get('runs'),bat,pit])
+    return r
+with ThreadPoolExecutor(12) as ex: R=list(ex.map(one,S))
+bad=[r for r in R if r[1] is None]; R=[r for r in R if r[1] is not None]
+for r in R:
+    for t in r[1:]: who|={x[0] for x in t[3]}|{x[0] for x in t[4]}
+who=sorted(who); H={}
+for k in range(0,len(who),150):
+    for p in (get(M+'people?personIds='+','.join(map(str,who[k:k+150]))) or {}).get('people',[]): H[p['id']]=[p['fullName'],p.get('batSide',{}).get('code'),p.get('pitchHand',{}).get('code')]
+print('OUT INFO cajas',len(R),len(bad),len(H),round(time.time()-t0),flush=True)
+b=base64.b64encode(zlib.compress(json.dumps([S,R,H],separators=(',',':')).encode(),9)).decode()
+for k in range(0,len(b),8000): print('OUT Z',b[k:k+8000])

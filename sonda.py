@@ -1,8 +1,8 @@
-# 2027-01-01T05:43:31
+# 2027-01-01T05:44:37
 import json,time,sys,urllib.request as u
 from datetime import date,timedelta
 from concurrent.futures import ThreadPoolExecutor
-CFG=[('mlb', 'baseball', 2022, 3), ('mlb', 'baseball', 2022, 4), ('mlb', 'baseball', 2022, 5), ('mlb', 'baseball', 2022, 6), ('mlb', 'baseball', 2022, 7), ('mlb', 'baseball', 2022, 8), ('mlb', 'baseball', 2022, 9), ('mlb', 'baseball', 2022, 10), ('mlb', 'baseball', 2023, 3), ('mlb', 'baseball', 2023, 4), ('mlb', 'baseball', 2023, 5), ('mlb', 'baseball', 2023, 6), ('mlb', 'baseball', 2023, 7), ('mlb', 'baseball', 2023, 8), ('mlb', 'baseball', 2023, 9), ('mlb', 'baseball', 2023, 10)]
+CFG=[('nhl', 'hockey', 2022, 9), ('nhl', 'hockey', 2022, 10), ('nhl', 'hockey', 2022, 11), ('nhl', 'hockey', 2022, 12), ('nhl', 'hockey', 2023, 1), ('nhl', 'hockey', 2023, 2), ('nhl', 'hockey', 2023, 3), ('nhl', 'hockey', 2023, 4), ('nhl', 'hockey', 2023, 9), ('nhl', 'hockey', 2023, 10), ('nhl', 'hockey', 2023, 11), ('nhl', 'hockey', 2023, 12), ('nhl', 'hockey', 2024, 1), ('nhl', 'hockey', 2024, 2), ('nhl', 'hockey', 2024, 3), ('nhl', 'hockey', 2024, 4), ('nhl', 'hockey', 2024, 9), ('nhl', 'hockey', 2024, 10), ('nhl', 'hockey', 2024, 11), ('nhl', 'hockey', 2024, 12), ('nhl', 'hockey', 2025, 1), ('nhl', 'hockey', 2025, 2), ('nhl', 'hockey', 2025, 3), ('nhl', 'hockey', 2025, 4)]
 def get(x):
     for k in range(5):
         try: return json.loads(u.urlopen(u.Request(x,headers={'User-Agent':'Mozilla/5.0'}),timeout=40).read())

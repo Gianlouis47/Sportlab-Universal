@@ -104,7 +104,8 @@ def test_un_partido_de_hoy_no_se_cuenta_dos_veces(tmp_path, monkeypatch):
     fin = HOY | {"state": "post", "done": True, "hs": 4, "as": 3}
     monkeypatch.setattr(d, "season_games", lambda sport, today: PASADO + [fin] if sport == "nhl" else [])
     monkeypatch.setattr(d, "fetch", lambda sport: [])
-    monkeypatch.setattr(d, "nhl_values", lambda season, teams: ({}, {}, {}))
+    monkeypatch.setattr(d, "nhl_values", lambda season, teams: ({}, {}, {}, {}))
+    monkeypatch.setattr(d, "learned_nhl", lambda today: None)
     out = tmp_path / "panel.json"
     row = {"id": "x", "sport": "nhl", "date": "2026-12-28", "proy": {"gana_local": 0.6, "total": 6.0}}
     out.write_text(json.dumps({"partidos": [row]}))

@@ -99,6 +99,15 @@ def test_mezcla_ochenta_casa_y_la_linea_de_la_casa_siempre_sale():
     assert 20.5 in [x for x, _ in project("nba", "Puntos", 30.0, [20.5, -110, -110], [])["alt"]]
 
 
+def test_sin_linea_salen_los_habituales_y_solo_el_que_abre():
+    f = historial()
+    base = lambda sport, pos, abre=None, abierta=False: Players(sport, f, {("ORL", "Uno", pos): "1"}, lambda n: n.lower())._expected(
+        f.players["1"], "Uno", pos, abre, abierta)
+    assert base("nba", "G") and not Players("nba", historial(minutos=8.0), {}, key)._expected(historial(minutos=8.0).players["1"], "Uno", "G", None, False)
+    assert base("nhl", "G", "uno") and not base("nhl", "G", "Otro") and not base("nhl", "G")
+    assert base("nfl", "QB") and not base("nfl", "QB", abierta=True) and base("nfl", "WR", abierta=True)
+
+
 def test_nhl_y_nfl_se_buscan_por_nombre_y_posicion():
     f = historial()
     nhl = Players("nhl", f, {("TBL", "N. Kucherov", "F"): "a", ("TBL", "E. Pettersson", "D"): "b"}, key, {"TB": "TBL"})

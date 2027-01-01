@@ -145,13 +145,20 @@ class Players:
             return self.names.get((self.club.get(team, team), self.key(short(name)), group))
         return self.names.get((team, self.key(name), "K" if position == "PK" else position))
 
-    def card(self, team: str, rival: str, espn: str, name: str, position: str, lines: dict, starter: str | None) -> dict | None:
+    def _expected(self, player, name: str, position: str, starter: str | None, house_open: bool) -> bool:
+        """Si se espera que pese en el partido alguien a quien la casa no le puso linea."""
+        if self.sport == "nhl" and position == "G":
+            return starter is not None and self.key(starter) == self.key(name)
+        if self.sport == "nfl" and position == "QB":
+            return not house_open       # con la casa abierta, el que no tiene linea es el suplente
+        return player.time / player.weight >= REGULAR[self.sport]
+
+    def card(self, team: str, rival: str, espn: str, name: str, position: str, lines: dict, starter: str | None,
+             house_open: bool) -> dict | None:
         """Un jugador con sus mercados, o None si no se espera que pese en el partido."""
         who = self.find(team, espn, name, position) if self.form else None
         player = self.form.players[who] if who and self.form.ready(who) else None
-        if position == "G" and not lines and (not starter or self.key(starter) != self.key(name)):
-            player = None
-        if player and not lines and player.time / player.weight < REGULAR[self.sport] and position != "G":
+        if player and not lines and not self._expected(player, name, position, starter, house_open):
             player = None
         values = self.form.expect(who, self.form.rival(self.club.get(rival, rival))) if player else None
         markets = {}
@@ -198,7 +205,7 @@ def load(sport: str, games: list[dict], read, now: str, players: Players) -> tup
                 if team not in rosters:
                     rosters[team] = parse_roster(read(ROSTER.format(path=path, team=team)))
                 starter = (g.get("goalies") or (None, None))[k]
-                found = [players.card(team, g[other], i, name, pos, lines.get(i, {}), starter)
+                found = [players.card(team, g[other], i, name, pos, lines.get(i, {}), starter, bool(lines))
                          for i, (name, pos) in rosters[team].items()]
                 cards += sorted(filter(None, found), key=lambda c: -_weight(c))
             if cards:

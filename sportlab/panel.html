@@ -37,6 +37,8 @@ details ul{padding-left:18px;margin-top:6px;font-size:13px}
 .sec label{display:flex;justify-content:space-between;align-items:center;gap:10px}
 select{font:600 16px/1.2 inherit;font-family:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;max-width:62%}select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .sec td{overflow-wrap:anywhere}.sec td:not(:first-child){white-space:nowrap}
+.jug{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.jug h5{margin:6px 0 2px}.jug button{text-align:left;padding:9px 10px;min-height:44px;font-size:13px;line-height:1.25;overflow-wrap:anywhere}.jug button .warn{display:block;font-size:12px;font-weight:500}
+.jug button[aria-expanded=true]{background:var(--soft);border-color:var(--acc)}.det{grid-column:1/-1;background:var(--soft);border-radius:8px;padding:10px 12px;min-width:0}.det .tot{border:0;margin-top:4px;padding-top:4px}.det tr.main td{background:var(--panel)}
 .empty{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
 footer{max-width:1120px;margin:28px auto 0}
 </style>
@@ -65,14 +67,19 @@ const pesa=b=>Math.abs(b.ataque)+Math.abs(b.defensa);
 const lesionados=(g,t)=>(g.bajas?.[t]||[]).filter(b=>b.falta>0).sort((a,b)=>b.falta-a.falta||pesa(b)-pesa(a));
 function lesiones(g){if(!g.bajas)return '';const T=[[g.away,g.away_name],[g.home,g.home_name]],L=T.map(t=>lesionados(g,t[0])),n=L[0].length+L[1].length,mas=L.some(l=>l.length>5);
  return `<h4>Lesiones y dudas</h4>${n?T.map(([,nombre],i)=>`<h5>${esc(nombre)}</h5>${L[i].length?`<ul>${(V[g.id+'les']?L[i]:L[i].slice(0,5)).map(b=>`<li><span><b>${esc(b.jugador)}</b>${b.pos?` <span class="dim">${esc(b.pos)}</span>`:''}${b.lesion?`<br><span class="dim">${esc(b.lesion[0].toUpperCase()+b.lesion.slice(1))}</span>`:''}</span><span><span class="${b.falta>=.9?'out':'warn'}">${esc(estado(b))}</span>${b.regreso&&b.regreso>g.date?`<br><span class="dim">regreso estimado ${fecha(b.regreso)}</span>`:''}${b.descontada?'':'<br><span class="dim">sin descontar</span>'}</span></li>`).join('')}</ul>`:'<p class="dim">Sin lesionados en el reporte.</p>'}`).join('')+ver(g,'les',mas,`Ver los ${n}`):'<p class="dim">Ningún lesionado en el reporte de los dos equipos.</p>'}`}
-const limpio=s=>s.normalize('NFD').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/[^a-z]/g,''),M={};
-function jugadores(g){const J=g.jugadores;if(!J)return g.state==='pre'?`<h4>Líneas de jugadores</h4><p class="dim">${D.fuentes[g.sport+' líneas de jugadores']==='ok'?'La casa todavía no las ha abierto para este partido.':'No se pudieron leer en este análisis.'}</p>`:'';
- const i=M[g.id]||0,m=J.mercados[i],gol=m.filas.every(f=>f[2]===null),precio=m.filas.some(f=>f[3]!==null),todo=V[g.id+'jug'];
+const limpio=s=>s.normalize('NFD').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/[^a-z]/g,''),M={},A={};
+function jugador(g,c,i){const ks=Object.keys(c.mercados),k=ks.includes(M[g.id+i])?M[g.id+i]:ks[0],m=c.mercados[k],gol=k==='Anota gol',h=m.casa,n=m.ult?.length,d=x=>sg(x);
+ const linea=h?.[0]??null,precio=h&&h[1]!==null?(gol?`: sí ${d(h[1])}`:`${linea}: más ${d(h[1])}, menos ${h[2]===null?'–':d(h[2])}`):linea!==null?`${linea}, sin precio todavía`:'';
+ return `<div class="det" id="det-${esc(g.id)}"><label><h4>${esc(c.jugador)}</h4><select data-merc="${esc(g.id)}" data-i="${i}" aria-label="Mercado de ${esc(c.jugador)}">${ks.map(x=>`<option${x===k?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
+ <div class="tot"><span>Proyección</span><b>${m.proy}</b></div><p class="dim">${precio?`DraftKings${gol?'':' '}${esc(precio)}`:'La casa todavía no abre esta línea'}</p>
+ <table><thead><tr><th>${gol?'Marca':'Línea'}</th><th>${gol?'Sí':'Más'}</th><th>${gol?'No':'Menos'}</th>${n?`<th>Pasó, últimos ${n}</th>`:''}</tr></thead><tbody>${m.alt.map(([x,q])=>{const s=n?m.ult.filter(v=>v>x).length:0,ok=a=>n<10||a>=8;return `<tr class="${x===linea?'main':''}"><td>${gol?'1 o más':x}</td><td class="${q>=70&&ok(s)?'hi':''}">${q}%</td><td class="${q<=30&&ok(n-s)?'hi':''}">${100-q}%</td>${n?`<td>${s}</td>`:''}</tr>`}).join('')}</tbody></table>
+ ${n?`<p class="dim" style="margin-top:8px">Del más reciente al más viejo: ${m.ult.join(', ')}</p>`:''}</div>`}
+function jugadores(g){const J=g.jugadores,T=J?.lista;if(!T?.length)return g.state==='pre'?`<h4>Jugadores</h4><p class="dim">${D.fuentes[g.sport+' líneas de jugadores']==='ok'?'Todavía no hay jugadores para este partido.':'No se pudieron leer en este análisis.'}</p>`:'';
+ const lado=t=>T.map((c,i)=>[c,i]).filter(x=>x[0].equipo===t),L=[lado(g.away),lado(g.home)],todo=V[g.id+'jug'],n=Math.max(L[0].length,L[1].length),ver_=todo?n:Math.min(n,6);
  const duda=new Map([g.away,g.home].flatMap(t=>lesionados(g,t).map(b=>[t+limpio(b.jugador),estado(b)])));
- const fila=f=>{const d=duda.get(f[0]+limpio(f[1]));return `<tr><td>${esc(f[1])}${d?`<br><span class="warn">${esc(d)}</span>`:''}</td>${gol?'':`<td>${f[2]}</td>`}${precio?`<td>${f[3]===null?'–':sg(f[3])}</td>`:''}${precio&&!gol?`<td>${f[4]===null?'–':sg(f[4])}</td>`:''}</tr>`};
- const cab=`<th>${gol?'Sí':'Línea'}</th>${precio&&!gol?'<th>Más</th><th>Menos</th>':''}`;let mas=false;
- const t=[[g.away,g.away_name],[g.home,g.home_name]].map(([k,nombre])=>{const l=m.filas.filter(f=>f[0]===k);mas||=l.length>5;return l.length?`<table><thead><tr><th>${esc(nombre)}</th>${cab}</tr></thead><tbody>${(todo?l:l.slice(0,5)).map(fila).join('')}</tbody></table>`:''}).join('');
- return `<label><h4>Líneas de jugadores</h4><select data-merc="${esc(g.id)}" aria-label="Mercado de jugadores">${J.mercados.map((x,k)=>`<option value="${k}"${k===i?' selected':''}>${esc(x.mercado)}</option>`).join('')}</select></label>${t}${ver(g,'jug',mas,`Ver los ${m.filas.length} jugadores`)}<p class="dim" style="margin-top:8px">DraftKings, leídas a las ${hora(J.leido.slice(11,16))}${J.leido.slice(0,10)===D.hoy?'':' del '+fecha(J.leido.slice(0,10))}${J.leido.slice(0,10)===D.hoy?'':'.'}${precio?'':' Sin precio publicado todavía.'} Confirma la línea en appuesta.do.</p>`}
+ const boton=x=>{if(!x)return '<span></span>';const[c,i]=x,d=duda.get(c.equipo+limpio(c.jugador));return `<button data-jug="${i}" data-id="${esc(g.id)}" aria-expanded="${A[g.id]===i}">${esc(c.jugador)}${d?`<span class="warn">${esc(d)}</span>`:''}</button>`};
+ let h='';for(let k=0;k<ver_;k++){h+=boton(L[0][k])+boton(L[1][k]);const a=[L[0][k],L[1][k]].find(x=>x&&x[1]===A[g.id]);if(a)h+=jugador(g,...a)}
+ return `<h4>Jugadores</h4><p class="dim">Toca un nombre para ver su proyección y sus líneas.</p><div class="jug"><h5>${esc(g.away_name)}</h5><h5>${esc(g.home_name)}</h5>${h}</div>${ver(g,'jug',n>6,`Ver los ${T.length} jugadores`)}<p class="dim" style="margin-top:8px">${J.casa?`Líneas de DraftKings, leídas a las ${hora(J.leido.slice(11,16))}`:'Proyección del modelo solo: la casa aún no abre este partido'}${J.leido.slice(0,10)===HOY?'':' del '+day(J.leido.slice(0,10))}<br>Los porcentajes suponen que el jugador juega. Confirma la línea en appuesta.do.</p>`}
 const sec=(g,k,h)=>h?`<section class="sec" id="${k}-${esc(g.id)}">${h}</section>`:'';
 function casa(q){const o=q.filter(x=>x.prob>=.5).sort((a,b)=>b.ventaja-a.ventaja);return `<table><thead><tr><th>En appuesta.do</th><th>Precio</th><th>Modelo</th><th>Pide</th></tr></thead><tbody>${o.slice(0,6).map(x=>`<tr><td>${esc(x.jugada)}${x.mercado==='total sin prórroga'?' <span class="dim">sin prórroga</span>':''}</td><td>${sg(x.precio)}</td><td class="${x.ventaja>=.03?'hi':''}">${pc(x.prob)}</td><td>${pc(x.pide)}</td></tr>`).join('')}</tbody></table>`}
 function libreta(g){const q=g.libreta;if(!q)return '';const T=[g.away,g.home],c=q.comunes;
@@ -122,8 +129,9 @@ function path(g){const p=g.proy,n=60;
  const c=F.map(f=>Array.from({length:f},()=>Math.random()*n));
  return Array.from({length:n+1},(_,i)=>i===n?F:c.map(x=>x.filter(v=>v<=i).length))}
 function pinta(k,id){const g=D.partidos.find(p=>p.id===id),e=$(k+'-'+id);e.innerHTML=(k==='les'?lesiones:jugadores)(g);e.querySelector('.mas')?.focus({preventScroll:true})}
-document.addEventListener('change',e=>{const id=e.target.dataset.merc;if(!id)return;M[id]=+e.target.value;pinta('jug',id);$('jug-'+id).querySelector('select').focus({preventScroll:true})});
+document.addEventListener('change',e=>{const id=e.target.dataset.merc;if(!id)return;M[id+e.target.dataset.i]=e.target.value;pinta('jug',id);$('jug-'+id).querySelector('select').focus({preventScroll:true})});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.jug){const id=b.dataset.id,i=+b.dataset.jug;A[id]=A[id]===i?null:i;pinta('jug',id);return $('jug-'+id).querySelector(`[data-jug="${i}"]`).focus({preventScroll:true})}
  if(b.dataset.ver){const k=b.dataset.ver,id=b.dataset.id;V[id+k]=!V[id+k];return pinta(k,id)}
  if(b.dataset.k){S[b.dataset.k]=b.dataset.v;return draw()}
  const g=D.partidos.find(p=>p.id===b.dataset.sim);if(!g)return;const o=b.nextElementSibling,P=path(g),M=Math.max(3,...P.map(x=>Math.abs(x[1]-x[0])));let i=matchMedia('(prefers-reduced-motion:reduce)').matches?60:0;b.disabled=true;

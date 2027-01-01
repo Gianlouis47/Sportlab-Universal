@@ -34,7 +34,8 @@ STALE_DAYS = 4                  # con cajas mas viejas que esto no se proyecta
 COLUMNS = ["game_id", "season", "season_type", "game_date", "athlete_id", "athlete_display_name", "team_id",
            "team_abbreviation", "home_away", "team_score", "opponent_team_score", "minutes", "points", "plus_minus",
            "field_goals_made", "field_goals_attempted", "free_throws_made", "free_throws_attempted", "offensive_rebounds",
-           "defensive_rebounds", "assists", "steals", "blocks", "turnovers", "fouls", "reason"]
+           "defensive_rebounds", "rebounds", "three_point_field_goals_made", "assists", "steals", "blocks", "turnovers", "fouls", "reason",
+           "opponent_team_abbreviation", "athlete_position_abbreviation"]
 FEATURES = ["form", "points", "impact", "plus_minus", "elo", "rest_h", "rest_a", "absent"]
 TEAM_MINUTES, TOP_MINUTES = 240.0, 40.0
 

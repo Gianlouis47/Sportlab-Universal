@@ -94,13 +94,14 @@ def test_entra_al_pronostico_y_queda_marcado():
 
 
 def test_la_caja_oficial_se_guarda_sin_los_que_no_jugaron():
-    j = lambda i, toi: {"playerId": i, "toi": toi, "goals": 1, "assists": 0, "sog": 2, "plusMinus": 1}
+    j = lambda i, toi: {"playerId": i, "toi": toi, "goals": 1, "assists": 0, "sog": 2, "plusMinus": 1, "blockedShots": 3, "name": {"default": "J. Uno"}}
     lado = {"forwards": [j(1, "17:20"), j(2, "00:00")], "defense": [j(3, "20:00")],
-            "goalies": [{"playerId": 9, "toi": "60:00", "shotsAgainst": 30, "goalsAgainst": 2, "starter": True},
+            "goalies": [{"playerId": 9, "toi": "60:00", "shotsAgainst": 30, "goalsAgainst": 2, "starter": True, "name": {"default": "P. Dos"}},
                         {"playerId": 8, "toi": "00:00"}]}
     b = m.expand(2026, m.compact({"id": 1, "gameDate": "2026-12-31", "homeTeam": {"abbrev": "OTT", "score": 6},
                                   "awayTeam": {"abbrev": "PIT", "score": 3}, "playerByGameStats": {"homeTeam": lado, "awayTeam": lado}}))
-    assert [p[0] for p in b.skaters["OTT"]] == [1, 3] and b.skaters["OTT"][0][2] == 1040 and b.goalies["PIT"] == [(9, 30, 2, True)]
+    assert [p[0] for p in b.skaters["OTT"]] == [1, 3] and b.skaters["OTT"][0][2] == 1040 and b.goalies["PIT"] == [(9, 30, 2, True, "P. Dos")]
+    assert b.skaters["OTT"][0][7:] == (3, "J. Uno")
 
 
 def test_cuenta_los_juegos_de_septiembre_y_no_la_pretemporada(monkeypatch):

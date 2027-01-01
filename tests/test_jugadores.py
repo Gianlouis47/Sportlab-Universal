@@ -1,9 +1,12 @@
 from urllib.error import HTTPError
 
-from sportlab.ingest.injuries import InjuryReport, describe
-from sportlab.jugadores import load, parse_props, parse_roster
+import numpy as np
+import pytest
 
-PLANTILLAS = {"ORL": {"1": "Uno"}, "DET": {"2": "Dos"}}
+from sportlab.daily import key, without_absent
+from sportlab.ingest.injuries import InjuryReport, describe
+from sportlab.jugadores import Players, load, parse_props, parse_roster, project
+from sportlab.models import jugadores_ml as m
 
 
 def fila(mercado, jugador, linea, precio):
@@ -12,51 +15,101 @@ def fila(mercado, jugador, linea, precio):
             **({"odds": {"american": {"value": precio}}} if precio else {})}
 
 
-def test_primera_fila_es_el_mas_y_ordena_por_linea():
+def historial(partidos=12, puntos=20.0, minutos=30.0):
+    """El jugador 1 (ORL) siempre hace lo mismo; DET permite el doble que los demas."""
+    f = m.Form(m.SPORTS["nba"])
+    for i in range(partidos):
+        for quien, equipo, rival, doble in (("1", "ORL", "MIA", 1), ("9", "MIA", "ORL", 1), ("8", "BOS", "DET", 2)):
+            f.update(m.Row(2027, f"2026-12-{i + 1:02d}", quien, "G", equipo, rival, minutos,
+                           np.array([puntos * doble, 5, 5, 2, 1, 1.0])))
+    f.since = "2026-12-01"
+    return f
+
+
+def test_primera_fila_es_el_mas():
     items = [fila("Total Points", 1, 9.5, "-115"), fila("Total Points", 1, 9.5, "-105"),
-             fila("Total Points", 2, 21.5, "+100"), fila("Total Points", 2, 21.5, "-130"),
-             fila("Total Points", 99, 5.5, "-110"), fila("Total Points", 99, 5.5, "-110")]
-    assert parse_props(items, "nba", PLANTILLAS) == [
-        {"mercado": "Puntos", "filas": [["DET", "Dos", 21.5, 100, -130], ["ORL", "Uno", 9.5, -115, -105]]}]
+             fila("Total Points", 2, 21.5, "+100"), fila("Total Points", 2, 21.5, "-130")]
+    assert parse_props(items, "nba") == {"1": {"Puntos": [9.5, -115, -105]}, "2": {"Puntos": [21.5, 100, -130]}}
 
 
 def test_la_escalera_corrige_el_orden():
     items = [fila("Total Assists", 1, 3.5, "-160"), fila("Total Assists", 1, 3.5, "+122"),
              fila("Assists Milestones", 1, 4.0, "+122")]
-    assert parse_props(items, "nba", PLANTILLAS)[0]["filas"] == [["ORL", "Uno", 3.5, 122, -160]]
+    assert parse_props(items, "nba") == {"1": {"Asistencias": [3.5, 122, -160]}}
 
 
 def test_lineas_distintas_o_precios_que_no_cuadran_se_descartan():
-    assert parse_props([fila("Total Points", 1, 9.5, "-115"), fila("Total Points", 1, 8.5, "-105")], "nba", PLANTILLAS) == []
-    assert parse_props([fila("Total Points", 1, 9.5, "+200"), fila("Total Points", 1, 9.5, "+200")], "nba", PLANTILLAS) == []
+    assert parse_props([fila("Total Points", 1, 9.5, "-115"), fila("Total Points", 1, 8.5, "-105")], "nba") == {}
+    assert parse_props([fila("Total Points", 1, 9.5, "+200"), fila("Total Points", 1, 9.5, "+200")], "nba") == {}
 
 
 def test_nfl_sin_precio_y_gol_solo_si():
     nfl = [fila("Total Passing Yards (incl. overtime)", 1, 231.5, None)] * 2
-    assert parse_props(nfl, "nfl", PLANTILLAS) == [{"mercado": "Yardas por pase", "filas": [["ORL", "Uno", 231.5, None, None]]}]
-    gol = parse_props([fila("Anytime Goalscorer", 2, None, "+265"), fila("Anytime Goalscorer", 1, None, "+150")], "nhl", PLANTILLAS)
-    assert gol == [{"mercado": "Anota gol", "filas": [["ORL", "Uno", None, 150, None], ["DET", "Dos", None, 265, None]]}]
+    assert parse_props(nfl, "nfl") == {"1": {"Yardas por pase": [231.5, None, None]}}
+    assert parse_props([fila("Anytime Goalscorer", 2, None, "+265")], "nhl") == {"2": {"Anota gol": [None, 265, None]}}
 
 
 def test_plantilla_en_lista_o_por_grupos():
-    uno = {"id": 1, "displayName": "Uno"}
-    assert parse_roster({"athletes": [uno]}) == parse_roster({"athletes": [{"position": "C", "items": [uno]}]}) == {"1": "Uno"}
+    uno = {"id": 1, "displayName": "Uno", "position": {"abbreviation": "G"}}
+    assert parse_roster({"athletes": [uno]}) == parse_roster({"athletes": [{"position": "C", "items": [uno]}]}) == {"1": ("Uno", "G")}
 
 
-def test_404_es_sin_abrir_y_otro_error_es_fallo():
+def test_404_queda_el_modelo_solo_y_otro_error_es_fallo():
     def read(url):
-        if "/events/3/" in url:
-            raise HTTPError(url, 404, "no", None, None)
-        if "/events/4/" in url:
-            raise HTTPError(url, 500, "no", None, None)
+        for juego, codigo in (("3", 404), ("4", 500)):
+            if f"/events/{juego}/" in url:
+                raise HTTPError(url, codigo, "no", None, None)
         if "roster" in url:
-            return {"athletes": [{"id": "1", "displayName": "Uno"}]} if "/ORL/" in url else {}
+            return {"athletes": [{"id": "1", "displayName": "Uno"}, {"id": "7", "displayName": "Nuevo"}]} if "/ORL/" in url else {}
         pagina = int(url.rsplit("=", 1)[1])
-        return {"pageCount": 2, "items": [fila("Total Points", 1, 9.5, ("-115", "-105")[pagina - 1])]}
+        return {"pageCount": 2, "items": [fila("Total Points", 7, 9.5, ("-115", "-105")[pagina - 1])]}
     juegos = [{"id": f"nba-{i}", "away": "ORL", "home": "DET"} for i in (1, 3, 4)]
-    lineas, fallos = load("nba", juegos, read, "2027-01-01T12:00-04:00")
-    assert list(lineas) == ["nba-1"] and lineas["nba-1"]["mercados"][0]["filas"] == [["ORL", "Uno", 9.5, -115, -105]]
-    assert len(fallos) == 1
+    salida, fallos = load("nba", juegos, read, "2027-01-01T12:00-04:00", Players("nba", historial(), {}, key))
+    con, sin = salida["nba-1"], salida["nba-3"]
+    assert [c["jugador"] for c in con["lista"]] == ["Uno", "Nuevo"] and con["casa"] and len(fallos) == 1
+    assert con["lista"][1]["mercados"]["Puntos"]["casa"] == [9.5, -115, -105] and "ult" not in con["lista"][1]["mercados"]["Puntos"]
+    assert [c["jugador"] for c in sin["lista"]] == ["Uno"] and not sin["casa"]
+    assert sin["lista"][0]["mercados"]["Puntos"]["ult"] == [20] * 10
+
+
+def test_el_rival_que_permite_mas_sube_la_proyeccion():
+    f = historial()
+    assert f.rival("DET")[0] > 1 > f.rival("MIA")[0]
+    assert f.expect("1", f.rival("DET"))[0] > f.expect("1", f.rival("MIA"))[0]
+
+
+def test_sin_forma_reciente_o_pocos_juegos_no_se_proyecta():
+    f = historial()
+    assert f.ready("1") and not f.ready("otro") and not historial(5).ready("1")
+    f.since = "2026-12-20"
+    assert not f.ready("1")
+
+
+def test_la_probabilidad_baja_con_la_linea_y_la_media_de_la_casa_reproduce_su_precio():
+    v = m.variance("nba", "Puntos")
+    p = [m.prob_over(20, x, v) for x in (9.5, 15.5, 20.5, 30.5)]
+    assert p == sorted(p, reverse=True) and 0 < p[-1] < p[0] < 1
+    assert m.prob_over(m.house_mean(20.5, 0.55, v), 20.5, v) == pytest.approx(0.55, abs=1e-4)
+    assert m.prob_over(20, 20, v) == pytest.approx(m.prob_over(20, 20.5, v) / (m.prob_over(20, 20.5, v) + 1 - m.prob_over(20, 19.5, v)))
+
+
+def test_mezcla_ochenta_casa_y_la_linea_de_la_casa_siempre_sale():
+    solo, casa = (project("nba", "Puntos", x, [20.5, -110, -110], [])["proy"] for x in (None, 30.0))
+    assert casa == pytest.approx(0.8 * solo + 0.2 * 30, abs=0.1)
+    assert 20.5 in [x for x, _ in project("nba", "Puntos", 30.0, [20.5, -110, -110], [])["alt"]]
+
+
+def test_nhl_y_nfl_se_buscan_por_nombre_y_posicion():
+    f = historial()
+    nhl = Players("nhl", f, {("TBL", "N. Kucherov", "F"): "a", ("TBL", "E. Pettersson", "D"): "b"}, key, {"TB": "TBL"})
+    assert nhl.find("TB", "0", "Nikita Kucherov", "RW") == "a" and nhl.find("TB", "0", "Elias Pettersson", "C") is None
+    assert Players("nfl", f, {("KC", "Patrick Mahomes", "QB"): "q"}, key).find("KC", "0", "Patrick Mahomes II", "QB") == "q"
+
+
+def test_el_que_esta_fuera_no_sale():
+    lista = [{"equipo": "ORL", "jugador": n, "mercados": {}} for n in ("Uno Jr.", "Dos")]
+    bajas = {"ORL": [{"jugador": "Uno", "falta": 1.0}, {"jugador": "Dos", "falta": 0.4}]}
+    assert [c["jugador"] for c in without_absent({"lista": lista}, bajas)["lista"]] == ["Dos"]
 
 
 def test_lesion_en_español():

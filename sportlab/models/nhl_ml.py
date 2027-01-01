@@ -12,8 +12,8 @@ unos minutos antes de empezar. Medido asi el 1-ene-2027 en 3,914 partidos de
 baja de 0.6722 a 0.6670 (99.6 % de los remuestreos) y mejora en las cuatro.
 
 Solo cambia el ganador; el total se queda como venia.
-Datos: API publica de la NHL (api-web.nhle.com). Las temporadas cerradas se
-guardan en `NHL_CACHE`.
+Datos: API publica de la NHL (api-web.nhle.com). Las cajas se guardan
+en `NHL_CACHE`; de la temporada en curso solo se bajan las nuevas.
 """
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from functools import lru_cache
 from math import exp, log
 from pathlib import Path
 
@@ -43,7 +44,8 @@ PRIOR_HOURS = (15.0, 40.0, 10.0)    # cuanto pesa la media en produccion, mas/me
 
 @dataclass(frozen=True)
 class Box:
-    """Una caja: patinadores (id, posicion, segundos, goles, asistencias, tiros, mas/menos) y porteros (id, tiros, goles, abrio)."""
+    """Una caja: patinadores (id, posicion, segundos, goles, asistencias, tiros, mas/menos, bloqueos,
+    nombre corto) y porteros (id, tiros, goles, abrio, nombre corto)."""
     season: int
     day: date
     home: str
@@ -69,9 +71,9 @@ def compact(game: dict) -> list:
     for side in ("homeTeam", "awayTeam"):
         players = game["playerByGameStats"][side]
         skaters = [[p["playerId"], pos, seconds(p.get("toi")), p.get("goals", 0), p.get("assists", 0), p.get("sog", 0),
-                    p.get("plusMinus", 0)]
+                    p.get("plusMinus", 0), p.get("blockedShots", 0), p["name"]["default"]]
                    for pos, group in (("F", "forwards"), ("D", "defense")) for p in players[group] if seconds(p.get("toi"))]
-        goalies = [[p["playerId"], p.get("shotsAgainst", 0), p.get("goalsAgainst", 0), bool(p.get("starter"))]
+        goalies = [[p["playerId"], p.get("shotsAgainst", 0), p.get("goalsAgainst", 0), bool(p.get("starter")), p["name"]["default"]]
                    for p in players["goalies"] if seconds(p.get("toi"))]
         sides.append([game[side]["abbrev"], game[side]["score"], skaters, goalies])
     return [game["id"], game["gameDate"], *sides]
@@ -94,16 +96,17 @@ def finished(season: int, until: date) -> list[int]:
     return sorted(ids)
 
 
+@lru_cache(maxsize=None)
 def read(season: int, current: int, today: date) -> list[Box]:
     """Cajas de la temporada que empieza en `season`."""
     folder = os.environ.get("NHL_CACHE")
-    saved = Path(folder) / f"cajas_{season}.json.gz" if folder and season < current else None
-    if saved and saved.exists():
-        rows = json.loads(gzip.decompress(saved.read_bytes()))
-    else:
-        ids = finished(season, min(today, date(season + 1, 4, 30)))
+    saved = Path(folder) / f"cajas_{season}.json.gz" if folder else None
+    rows = json.loads(gzip.decompress(saved.read_bytes())) if saved and saved.exists() else []
+    if not rows or season == current:       # de la temporada en curso solo se bajan los partidos nuevos
+        known = {r[0] for r in rows}
+        ids = [i for i in finished(season, min(today, date(season + 1, 4, 30))) if i not in known]
         with ThreadPoolExecutor(8) as pool:
-            rows = list(pool.map(lambda i: compact(fetch(f"gamecenter/{i}/boxscore")), ids))
+            rows += pool.map(lambda i: compact(fetch(f"gamecenter/{i}/boxscore")), ids)
         if saved:
             saved.parent.mkdir(parents=True, exist_ok=True)
             saved.write_bytes(gzip.compress(json.dumps(rows, separators=(",", ":")).encode()))
@@ -191,11 +194,11 @@ class Ratings:
             self.form[team] = [f[0] + 1, f[1] + own, f[2] + rival]
             self.last[team] = g.day
             self.lineup[team] = [(p[0], p[1]) for p in g.skaters[team]]
-            for who, _, time_, goals, assists, shots, plus in g.skaters[team]:
+            for who, _, time_, goals, assists, shots, plus, *_ in g.skaters[team]:
                 self.players[who] = self.players.get(who, np.zeros(4)) + np.array([time_, goals + assists / 2, plus, shots])
                 played, before, g_, a_, _ = self.tally[team][who]
                 self.tally[team][who] = (played + 1, before + time_, g_ + goals, a_ + assists, f[0] + 1)
-            for who, shots, goals, _ in g.goalies[team]:
+            for who, shots, goals, *_ in g.goalies[team]:
                 for table, k in ((self.goalies, who), (self.faced, team)):
                     s, a = table.get(k, (0, 0))
                     table[k] = (s + shots, a + goals)

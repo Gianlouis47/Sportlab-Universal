@@ -116,7 +116,7 @@ def test_un_partido_de_hoy_no_se_cuenta_dos_veces(tmp_path, monkeypatch):
 
 
 def test_las_lineas_de_jugadores_se_conservan_al_empezar():
-    lineas = {"x": {"leido": "2026-12-28T12:00-04:00", "mercados": []}}
+    lineas = {"x": {"leido": "2026-12-28T12:00-04:00", "lista": []}}
     antes = build("nhl", PASADO + [HOY], [], None, date(2026, 12, 28), {}, players=lineas)[0]
     assert antes["jugadores"] == lineas["x"]
     vivo = HOY | {"state": "in"}

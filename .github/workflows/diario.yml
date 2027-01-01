@@ -9,7 +9,7 @@ on:
     - cron: '23 20 * * *'
   workflow_dispatch:
   push:
-    paths: ['sportlab/daily.py', 'sportlab/lineas.py', 'sportlab/panel.html', 'sportlab/projection.py', 'sportlab/mercado.py', 'sportlab/models/*.py', 'sportlab/calibration.json', '.github/workflows/diario.yml']
+    paths: ['sportlab/daily.py', 'sportlab/lineas.py', 'sportlab/jugadores.py', 'sportlab/ingest/*.py', 'sportlab/panel.html', 'sportlab/projection.py', 'sportlab/mercado.py', 'sportlab/models/*.py', 'sportlab/calibration.json', '.github/workflows/diario.yml']
 permissions:
   contents: write
 concurrency: analisis-diario

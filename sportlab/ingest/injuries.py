@@ -27,6 +27,7 @@ eso, y hasta entonces son un supuesto declarado.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 
@@ -73,6 +74,7 @@ class InjuryReport:
     since: date | None = None
     return_date: date | None = None
     comment: str = ""
+    injury: str = ""                    # parte del cuerpo o motivo, como lo da la fuente
     measured: float | None = None       # frecuencia medida para esta fuente; manda sobre la tabla
 
     @property
@@ -228,8 +230,35 @@ def parse_payload(payload: dict) -> list[InjuryReport]:
                 since=_parse_date(entry.get("date")),
                 return_date=_parse_date(details.get("returnDate")),
                 comment=(entry.get("shortComment") or "")[:300],
+                injury=details.get("type") or "",
             ))
     return out
+
+
+# Primero lo mas especifico: "Achilles" antes que "Leg", "Forearm" antes que "Arm".
+INJURY_ES = (
+    ("concussion", "conmoción"), ("achilles", "tendón de Aquiles"), ("hamstring", "isquiotibial"),
+    ("quad", "cuádriceps"), ("adductor", "aductor"), ("groin", "ingle"), ("calf", "pantorrilla"),
+    ("ankle", "tobillo"), ("knee", "rodilla"), ("acl", "rodilla"), ("shin", "espinilla"), ("tibia", "tibia"),
+    ("fibula", "peroné"), ("thigh", "muslo"), ("hip", "cadera"), ("glute", "glúteo"), ("foot", "pie"),
+    ("toe", "dedo del pie"), ("heel", "talón"), ("forearm", "antebrazo"), ("elbow", "codo"), ("wrist", "muñeca"),
+    ("thumb", "pulgar"), ("finger", "dedo"), ("hand", "mano"), ("shoulder", "hombro"), ("biceps", "bíceps"),
+    ("triceps", "tríceps"), ("pectoral", "pectoral"), ("upper body", "parte superior del cuerpo"),
+    ("lower body", "parte inferior del cuerpo"), ("oblique", "oblicuo"), ("abdom", "abdomen"), ("core", "abdomen"),
+    ("rib", "costillas"), ("chest", "pecho"), ("lumbar", "espalda"), ("back", "espalda"), ("neck", "cuello"),
+    ("eye", "ojo"), ("nose", "nariz"), ("nasal", "nariz"), ("jaw", "mandíbula"), ("face", "cara"), ("head", "cabeza"),
+    ("illness", "enfermedad"), ("return to competition", "recuperando forma física"),
+    ("injury management", "manejo de carga"), ("rest", "descanso"), ("personal", "asunto personal"),
+    ("suspen", "suspensión"), ("not injury related", "no es lesión"), ("coach", "decisión del entrenador"),
+    ("undisclosed", "sin detallar"), ("leg", "pierna"), ("arm", "brazo"),
+)
+
+
+def describe(r: InjuryReport) -> str:
+    """De que es la baja, en español. Lo que no este en la lista sale como lo escribe la fuente."""
+    official = re.sub(r"^Injury/Illness", "", r.comment) if r.measured is not None and not r.injury else ""
+    text = " ".join(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", r.injury or official).lower().split())
+    return next((es for en, es in INJURY_ES if re.search(rf"\b{en}", text)), r.injury)
 
 
 def by_team(reports: list[InjuryReport]) -> dict[str, list[InjuryReport]]:

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SportLab — Juegos del día</title>
-<meta name="claude:search" content="SportLab: proyecciones de NHL, NBA y NFL de hoy y de mañana, con totales, hándicaps y bajas">
+<meta name="claude:search" content="SportLab: proyecciones de NHL, NBA y NFL de hoy y de mañana, con totales, hándicaps, lesiones y líneas de jugadores por partido">
 <style>
 :root{--bg:#f3f5f8;--panel:#fff;--soft:#eaeef3;--line:#d5dce5;--ink:#121a26;--dim:#526073;--acc:#b34f00;--accbg:#fdeedd;--warn:#8a5a00;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#080b11;--panel:#0f141d;--soft:#18202c;--line:#263140;--ink:#e8edf5;--dim:#94a2b5;--acc:#ff9a45;--accbg:#2c1d10;--warn:#e5b85c;color-scheme:dark}}
@@ -31,6 +31,12 @@ details{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}summar
 details ul{padding-left:18px;margin-top:6px;font-size:13px}
 .sim{margin-top:10px}.sim button{padding:9px 12px;font-size:13px}.sim output{display:block;margin-top:8px;font-weight:650}
 .sim svg{width:100%;height:56px;display:block}.sim polyline{fill:none;stroke:var(--acc);stroke-width:2;vector-effect:non-scaling-stroke}.sim line{stroke:var(--line);vector-effect:non-scaling-stroke}
+.sec{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.sec h4{font-size:14px}.sec h5{font-size:13px;margin-top:8px}
+.sec ul{list-style:none;padding:0;font-size:13px}.sec li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line)}.sec li:first-child{border-top:0}.sec li>span:last-child{text-align:right;flex:none;max-width:45%}
+.sec li b{font-weight:600}.out{color:var(--acc);font-weight:650}.sec .mas{width:100%;margin-top:8px;padding:12px;font-size:13px}
+.sec label{display:flex;justify-content:space-between;align-items:center;gap:10px}
+select{font:600 16px/1.2 inherit;font-family:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px;max-width:62%}select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sec td{overflow-wrap:anywhere}.sec td:not(:first-child){white-space:nowrap}
 .empty{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
 footer{max-width:1120px;margin:28px auto 0}
 </style>
@@ -51,7 +57,22 @@ const N={nhl:'NHL',nba:'NBA',nfl:'NFL'};
 $('gen').textContent='Análisis del '+day(D.generado.slice(0,10))+', '+hora(D.generado.slice(11,16))+' (hora dominicana)';
 const L=D.lineas;$('gen').textContent+=L?.juegos?`. Líneas de appuesta.do leídas a las ${hora(L.leido.slice(11,16))} en ${L.juegos} ${L.juegos===1?'juego':'juegos'}`:'. Líneas de ESPN: hoy no se ha leído appuesta.do';
 const mal=Object.entries(D.fuentes).filter(f=>f[1]!=='ok'&&!f[1].startsWith('sin lectura')).map(f=>f[0]);$('fu').textContent=mal.length?'No se pudo leer: '+mal.join(', '):'';
-function baja(t,l){return l.length?`<p class="dim" style="margin-top:8px">${esc(t)}</p><ul>${l.map(b=>`<li>${esc(b.jugador)} (${esc(b.pos)}), ${esc(b.estado)}${b.descontada?'':' · sin descontar'}</li>`).join('')}</ul>`:''}
+const ES={'out':'Fuera','doubtful':'Poco probable','questionable':'En duda','probable':'Probable','day-to-day':'Día a día','injured reserve':'Lista de lesionados','suspension':'Suspendido'};
+const estado=b=>ES[b.estado.toLowerCase()]||b.estado,fecha=s=>s.slice(8)+'/'+s.slice(5,7),V={};
+const ver=(g,k,n,t)=>n?`<button class="mas" data-ver="${k}" data-id="${esc(g.id)}">${V[g.id+k]?'Ver menos':t}</button>`:'';
+const pesa=b=>Math.abs(b.ataque)+Math.abs(b.defensa);
+const lesionados=(g,t)=>(g.bajas?.[t]||[]).filter(b=>b.falta>0).sort((a,b)=>b.falta-a.falta||pesa(b)-pesa(a));
+function lesiones(g){if(!g.bajas)return '';const T=[[g.away,g.away_name],[g.home,g.home_name]],L=T.map(t=>lesionados(g,t[0])),n=L[0].length+L[1].length,mas=L.some(l=>l.length>5);
+ return `<h4>Lesiones y dudas</h4>${n?T.map(([,nombre],i)=>`<h5>${esc(nombre)}</h5>${L[i].length?`<ul>${(V[g.id+'les']?L[i]:L[i].slice(0,5)).map(b=>`<li><span><b>${esc(b.jugador)}</b>${b.pos?` <span class="dim">${esc(b.pos)}</span>`:''}${b.lesion?`<br><span class="dim">${esc(b.lesion[0].toUpperCase()+b.lesion.slice(1))}</span>`:''}</span><span><span class="${b.falta>=.9?'out':'warn'}">${esc(estado(b))}</span>${b.regreso&&b.regreso>g.date?`<br><span class="dim">regreso estimado ${fecha(b.regreso)}</span>`:''}${b.descontada?'':'<br><span class="dim">sin descontar</span>'}</span></li>`).join('')}</ul>`:'<p class="dim">Sin lesionados en el reporte.</p>'}`).join('')+ver(g,'les',mas,`Ver los ${n}`):'<p class="dim">Ningún lesionado en el reporte de los dos equipos.</p>'}`}
+const limpio=s=>s.normalize('NFD').toLowerCase().replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/[^a-z]/g,''),M={};
+function jugadores(g){const J=g.jugadores;if(!J)return g.state==='pre'?`<h4>Líneas de jugadores</h4><p class="dim">${D.fuentes[g.sport+' líneas de jugadores']==='ok'?'La casa todavía no las ha abierto para este partido.':'No se pudieron leer en este análisis.'}</p>`:'';
+ const i=M[g.id]||0,m=J.mercados[i],gol=m.filas.every(f=>f[2]===null),precio=m.filas.some(f=>f[3]!==null),todo=V[g.id+'jug'];
+ const duda=new Map([g.away,g.home].flatMap(t=>lesionados(g,t).map(b=>[t+limpio(b.jugador),estado(b)])));
+ const fila=f=>{const d=duda.get(f[0]+limpio(f[1]));return `<tr><td>${esc(f[1])}${d?`<br><span class="warn">${esc(d)}</span>`:''}</td>${gol?'':`<td>${f[2]}</td>`}${precio?`<td>${f[3]===null?'–':sg(f[3])}</td>`:''}${precio&&!gol?`<td>${f[4]===null?'–':sg(f[4])}</td>`:''}</tr>`};
+ const cab=`<th>${gol?'Sí':'Línea'}</th>${precio&&!gol?'<th>Más</th><th>Menos</th>':''}`;let mas=false;
+ const t=[[g.away,g.away_name],[g.home,g.home_name]].map(([k,nombre])=>{const l=m.filas.filter(f=>f[0]===k);mas||=l.length>5;return l.length?`<table><thead><tr><th>${esc(nombre)}</th>${cab}</tr></thead><tbody>${(todo?l:l.slice(0,5)).map(fila).join('')}</tbody></table>`:''}).join('');
+ return `<label><h4>Líneas de jugadores</h4><select data-merc="${esc(g.id)}" aria-label="Mercado de jugadores">${J.mercados.map((x,k)=>`<option value="${k}"${k===i?' selected':''}>${esc(x.mercado)}</option>`).join('')}</select></label>${t}${ver(g,'jug',mas,`Ver los ${m.filas.length} jugadores`)}<p class="dim" style="margin-top:8px">DraftKings, leídas a las ${hora(J.leido.slice(11,16))}${J.leido.slice(0,10)===D.hoy?'':' del '+fecha(J.leido.slice(0,10))}${J.leido.slice(0,10)===D.hoy?'':'.'}${precio?'':' Sin precio publicado todavía.'} Confirma la línea en appuesta.do.</p>`}
+const sec=(g,k,h)=>h?`<section class="sec" id="${k}-${esc(g.id)}">${h}</section>`:'';
 function casa(q){const o=q.filter(x=>x.prob>=.5).sort((a,b)=>b.ventaja-a.ventaja);return `<table><thead><tr><th>En appuesta.do</th><th>Precio</th><th>Modelo</th><th>Pide</th></tr></thead><tbody>${o.slice(0,6).map(x=>`<tr><td>${esc(x.jugada)}${x.mercado==='total sin prórroga'?' <span class="dim">sin prórroga</span>':''}</td><td>${sg(x.precio)}</td><td class="${x.ventaja>=.03?'hi':''}">${pc(x.prob)}</td><td>${pc(x.pide)}</td></tr>`).join('')}</tbody></table>`}
 function libreta(g){const q=g.libreta;if(!q)return '';const T=[g.away,g.home],c=q.comunes;
  return `<details><summary>Libreta: últimos 10 de cada equipo</summary><table><thead><tr><th></th>${T.map(t=>`<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${q[T[0]].partidos.map((_,i)=>`<tr><td class="dim">${i+1}</td>${T.map(t=>{const x=q[t].partidos[i];return `<td>${x.favor}–${x.contra} ${x.favor>x.contra?'✓':'✗'} <span class="dim">${esc(x.rival)}</span></td>`}).join('')}</tr>`).join('')}<tr class="main"><td>Ganó</td>${T.map(t=>`<td>${q[t].ganados} de 10</td>`).join('')}</tr><tr class="main"><td>A favor / en contra</td>${T.map(t=>`<td>${q[t].favor.toFixed(1)} / ${q[t].contra.toFixed(1)}</td>`).join('')}</tr>${c.map(x=>`<tr><td>Contra ${esc(x.rival)}</td>${T.map(t=>`<td>${x[t][0]}–${x[t][1]}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="dim" style="margin-top:8px">${q['señal']?'Todo apunta a '+esc(q['señal'])+(g.sport==='nba'?'':'. En esta liga esa señal no le ha ganado a la casa'):'No todo apunta al mismo equipo'}.</p></details>`}
@@ -64,11 +85,9 @@ function card(g){const p=g.proy,fin=g.state!=='pre'?`<span>${g.done?'Final':'En 
  <table><thead><tr><th>Hándicap</th><th>Probabilidad</th></tr></thead><tbody>${p.handicaps.map(t=>`<tr><td>${esc(t[0])} ${sg(t[1])}</td><td class="${t[2]>=.7?'hi':''}">${pc(t[2])}</td></tr>`).join('')}</tbody></table>`;
  if(g.a_prueba){const w=g.a_prueba.gana_local,l=w>=.5;h+=`<p class="dim" style="margin-top:8px">Modelo por jugadores, a prueba: ${esc(l?g.home:g.away)} ${pc(l?w:1-w)}</p>`}
  if(g.porteros?.some(Boolean))h+=`<p class="dim" style="margin-top:8px">Porteros probables: ${g.porteros.slice().reverse().map(x=>esc(x||'sin definir')).join(' y ')}</p>`;
- const b=Object.entries(g.bajas||{}),n=b.reduce((a,x)=>a+x[1].length,0);
  if(g.b2b?.length)h+=`<p class="dim" style="margin-top:8px">Juega dos días seguidos: ${esc(g.b2b.join(' y '))}</p>`;
- if(n)h+=`<details><summary>${n} ${n===1?'baja o duda':'bajas y dudas'}</summary>${b.map(x=>baja(...x)).join('')}</details>`;
  h+=`<div class="sim"><button data-sim="${esc(g.id)}">Simular una corrida</button><output></output></div>`}
- h+=libreta(g);
+ h+=sec(g,'les',lesiones(g))+sec(g,'jug',jugadores(g))+libreta(g);
  for(const a of g.avisos||[])h+=`<p class="warn" style="margin-top:8px">${esc(a[0].toUpperCase()+a.slice(1))}</p>`;
  return h+'</article>'}
 const PN={shrink_games:'peso del promedio de la liga',carry:'memoria de la temporada pasada',home_advantage:'ventaja de local',back_to_back:'cansancio por dos juegos seguidos',margin_sd:'variación del margen',total_sd:'variación del total',late_tie:'empates al final',empty_net_one:'red vacía con ventaja de 1',empty_net_two:'red vacía con ventaja de 2',late_goals:'goles del final'};
@@ -101,7 +120,10 @@ function path(g){const p=g.proy,n=60;
  const m=p.local-p.visita+gauss()*p.sd_margen,t=Math.max(Math.abs(m),p.total+gauss()*p.sd_total),F=[Math.round((t-m)/2),Math.round((t+m)/2)];
  const c=F.map(f=>Array.from({length:f},()=>Math.random()*n));
  return Array.from({length:n+1},(_,i)=>i===n?F:c.map(x=>x.filter(v=>v<=i).length))}
+function pinta(k,id){const g=D.partidos.find(p=>p.id===id),e=$(k+'-'+id);e.innerHTML=(k==='les'?lesiones:jugadores)(g);e.querySelector('.mas')?.focus({preventScroll:true})}
+document.addEventListener('change',e=>{const id=e.target.dataset.merc;if(!id)return;M[id]=+e.target.value;pinta('jug',id);$('jug-'+id).querySelector('select').focus({preventScroll:true})});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.ver){const k=b.dataset.ver,id=b.dataset.id;V[id+k]=!V[id+k];return pinta(k,id)}
  if(b.dataset.k){S[b.dataset.k]=b.dataset.v;return draw()}
  const g=D.partidos.find(p=>p.id===b.dataset.sim);if(!g)return;const o=b.nextElementSibling,P=path(g),M=Math.max(3,...P.map(x=>Math.abs(x[1]-x[0])));let i=matchMedia('(prefers-reduced-motion:reduce)').matches?60:0;b.disabled=true;
  (function f(){const s=P[i];o.innerHTML=`${esc(g.away)} ${s[0]} – ${s[1]} ${esc(g.home)}${i===60?(g.sport==='nhl'&&s[0]===s[1]?' · empate, va a prórroga':' · final de esta corrida'):''}<svg viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="60" y1="20" y2="20"/><polyline points="${P.slice(0,i+1).map((x,j)=>j+','+(20-18*(x[1]-x[0])/M)).join(' ')}"/></svg>`;if(i++<60)setTimeout(f,60);else b.disabled=false})()});
